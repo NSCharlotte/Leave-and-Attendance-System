@@ -166,10 +166,10 @@
               </div>
             </div>
 
-            <!-- 筆刷狀態選擇器（筆刷模式開啟時顯示，或作為快速新增公差列） -->
+            <!-- 筆刷狀態選擇器（筆刷模式開啟時顯示，附帶刪除公差按鈕） -->
             <div id="brushSelectorBox" class="hidden pt-2 border-t border-slate-100 space-y-2">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold text-indigo-700">👇 先點選要套用的公差／假別，再直接點擊下方人員即可連續標記：</span>
+              <div class="flex items-center justify-between flex-wrap gap-1">
+                <span class="text-xs font-semibold text-indigo-700">👇 點選要套用的公差／假別後點擊人員（點「✕」可刪除公差）：</span>
               </div>
               <div id="brushStatusPills" class="flex flex-wrap gap-1.5">
                 <!-- 由 JS 動態生成狀態膠囊 -->
@@ -187,11 +187,14 @@
                 <button onclick="setZoneFilter('Z3')" data-zone="Z3" class="zone-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">三區(11-15)</button>
               </div>
 
-              <!-- 新增公差 -->
+              <!-- 新增／管理公差 -->
               <div class="flex items-center gap-1.5">
-                <input type="text" id="newCustomStatusInput" placeholder="輸入新公差名稱..." class="w-32 sm:w-36 px-2.5 py-1 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600" onkeypress="if(event.key==='Enter') addCustomStatusFromBar()" />
+                <input type="text" id="newCustomStatusInput" placeholder="輸入新公差名稱..." class="w-28 sm:w-36 px-2.5 py-1 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600" onkeypress="if(event.key==='Enter') addCustomStatusFromBar()" />
                 <button onclick="addCustomStatusFromBar()" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-sm whitespace-nowrap">
                   + 新增公差
+                </button>
+                <button onclick="openManageStatusesModal()" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-bold rounded-lg whitespace-nowrap" title="刪除或檢視公差項目">
+                  管理公差
                 </button>
               </div>
             </div>
@@ -327,16 +330,14 @@
               </div>
               <div id="timeSlotBox">
                 <label class="block text-[11px] font-bold text-slate-500 mb-1">回報時段</label>
-                <input type="text" id="reportTimeInput" oninput="updateReportSettings()" placeholder="例如：0740時" class="w-full px-3 py-1.5 text-xs font-semibold bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-800" />
+                <input type="text" id="reportTimeInput" oninput="updateReportSettings()" placeholder="例如：早點名" class="w-full px-3 py-1.5 text-xs font-semibold bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-800" />
               </div>
             </div>
 
-            <!-- 常用時段快捷按鈕 -->
+            <!-- 常用時段快捷按鈕（僅保留早點名、晚點名） -->
             <div id="quickTimeButtons" class="flex flex-wrap gap-1.5">
-              <button onclick="setQuickTime('0740時')" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold rounded-lg">0740時</button>
-              <button onclick="setQuickTime('1330時')" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold rounded-lg">1330時</button>
-              <button onclick="setQuickTime('1830時')" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold rounded-lg">1830時</button>
-              <button onclick="setQuickTime('2100時')" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold rounded-lg">2100時</button>
+              <button onclick="setQuickTime('早點名')" class="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold rounded-lg">早點名</button>
+              <button onclick="setQuickTime('晚點名')" class="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold rounded-lg">晚點名</button>
             </div>
 
             <!-- 文案預覽文本框 -->
@@ -377,7 +378,9 @@
 
       <div class="p-4 sm:p-5 space-y-4 max-h-[75vh] overflow-y-auto">
         <div>
-          <div class="text-xs font-bold text-slate-500 mb-2">請選擇該員目前狀態：</div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-slate-500">請選擇該員目前狀態（點右上角 ✕ 可刪除公差）：</span>
+          </div>
           <div id="modalStatusGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
             <!-- 由 JS 動態生成 -->
           </div>
@@ -392,6 +395,35 @@
               新增並套用
             </button>
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 管理／刪除公差項目彈窗 ==================== -->
+  <div id="manageStatusesModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this) closeManageStatusesModal()">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <span class="text-xs text-amber-400 font-semibold block">差勤項目管理</span>
+          <h3 class="text-base font-bold">新增或刪除公差／假別</h3>
+        </div>
+        <button onclick="closeManageStatusesModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300">✕</button>
+      </div>
+      <div class="p-4 sm:p-5 space-y-4 max-h-[75vh] overflow-y-auto">
+        <p class="text-xs text-slate-500 leading-relaxed">
+          點擊項目右側的「刪除」可移除該公差（「實到」不可刪除）。若該公差仍有人員使用，刪除後將自動把那些人員改回「實到」。
+        </p>
+        <div id="manageStatusesList" class="space-y-1.5">
+          <!-- 由 JS 動態生成 -->
+        </div>
+        <div class="pt-3 border-t border-slate-100 flex justify-between items-center gap-2">
+          <button onclick="resetDefaultStatuses()" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl">
+            恢復預設公差順序
+          </button>
+          <button onclick="closeManageStatusesModal()" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl">
+            完成
+          </button>
         </div>
       </div>
     </div>
@@ -434,7 +466,7 @@
       { id: 'sq_07',      zone: 'Z2', name: '建制7班',    members: ['羅欽瑋', '潘得銘', '黃昭融', '葉政庭', '尤于綸', '譚博謙', '朱子雋', '游家杰'] },
       { id: 'sq_08',      zone: 'Z2', name: '建制8班',    members: ['蔡宜玹', '楊仲凱', '吳倫威', '林建佑', '柳雅翰', '陳佳㝝', '陳冠良', '黃威捷', '彭于宸', '梁天馨'] },
       { id: 'sq_09',      zone: 'Z2', name: '建制9班',    members: ['梁浩瑋', '江驊庭', '林昆憲', '吳宥慶', '郭昶邑', '李駿諵', '張天成', '林曜慶', '蕭楚軒'] },
-      { id: 'sq_10',      zone: 'Z2', name: '建制10班',   members: ['黃唯蓁', '詹世謙', '許一晨', '林穎', '曹勝文', '許志鵬', '陳孫紹傑', '邱宇婕', '張瀞蔆'] },
+      { id: 'sq_10',      zone: 'Z2', name: '建制10班',   members: ['黃唯蓁', '詹世譁', '許一晨', '林穎', '曹勝文', '許志鵬', '陳孫紹傑', '邱宇婕', '張瀞蔆'] },
       { id: 'z3_leader',  zone: 'Z3', name: '三區實習區隊長', members: ['温梧淮'] },
       { id: 'sq_11',      zone: 'Z3', name: '建制11班',   members: ['李沛萱', '黃逸軒', '陳昀澤', '杜權恩', '楊翔竣', '汪柏先', '崔詠豪', '黃馨'] },
       { id: 'sq_12',      zone: 'Z3', name: '建制12班',   members: ['常秉言', '陳勝利', '黎力嘉', '高亮宇', '高海峻', '王昱翔', '蔣榮蒼', '陳芯媛', '張馨予', '陳奕嫻'] },
@@ -443,15 +475,20 @@
       { id: 'sq_15',      zone: 'Z3', name: '建制15班',   members: ['林慧貞', '許雅鈴', '黃佳勻', '郭峻廷', '劉佳瑩', '許瑜珊', '潘姿怡', '曾紫楹', '簡雅偵', '楊羚莉', '賴建宏', '張哲誌', '謝承恩', '張紹芃', '洪唸芩', '蔡言濬'] }
     ];
 
+    // 相似公差／假別分組並排：
+    // 1. 正常在隊：實到
+    // 2. 內務相關：打內務、內務陪檢
+    // 3. 一般勤務與補休：餐勤、巡水電、懇親公差、衛哨補休
+    // 4. 各類假別：公假、休假、事假、病假
     const DEFAULT_STATUSES = [
       '實到',
       '打內務',
       '內務陪檢',
-      '衛哨補休',
       '餐勤',
-      '懇親公差',
-      '公假',
       '巡水電',
+      '懇親公差',
+      '衛哨補休',
+      '公假',
       '休假',
       '事假',
       '病假'
@@ -472,7 +509,7 @@
       collapsedUnits: {}, // { 'sq_01': true }
       reportTemplate: 'duty', // 'duty' | 'leave'
       reportDate: '',
-      reportTime: '0740時'
+      reportTime: '早點名'
     };
 
     // 介面互動暫存狀態
@@ -506,10 +543,23 @@
           if (parsed.collapsedUnits && typeof parsed.collapsedUnits === 'object') appState.collapsedUnits = parsed.collapsedUnits;
           if (parsed.reportTemplate) appState.reportTemplate = parsed.reportTemplate;
           if (parsed.reportDate) appState.reportDate = parsed.reportDate;
-          if (parsed.reportTime) appState.reportTime = parsed.reportTime;
+          if (parsed.reportTime) {
+            // 若舊資料仍存有舊預設值 '0740時'，自動更新為 '早點名'
+            appState.reportTime = parsed.reportTime === '0740時' ? '早點名' : parsed.reportTime;
+          }
         }
       } catch (e) {
         console.error('讀取儲存資料失敗:', e);
+      }
+
+      // 確保「實到」永遠在清單第一位
+      if (!appState.statuses.includes('實到')) {
+        appState.statuses.unshift('實到');
+      }
+
+      // 確保預設筆刷狀態仍存在於清單內
+      if (!appState.statuses.includes(activeBrushStatus)) {
+        activeBrushStatus = appState.statuses.find(s => s !== '實到') || '實到';
       }
 
       // 預設今日日期
@@ -576,6 +626,9 @@
       renderBrushPills();
       renderUnits();
       updateStatisticsAndReport();
+      if (!document.getElementById('manageStatusesModal').classList.contains('hidden')) {
+        renderManageStatusesList();
+      }
     }
 
     function renderBrushPills() {
@@ -587,7 +640,10 @@
         const cls = isActive
           ? `${style.pillActive} ring-2 ring-offset-1 ring-slate-400 font-bold`
           : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200 font-medium';
-        return `<button onclick="selectBrushStatus('${escapeHtml(st)}')" class="px-2.5 py-1.5 rounded-xl text-xs border transition ${cls}">${escapeHtml(st)}</button>`;
+        const deleteBtn = st !== '實到'
+          ? `<span onclick="event.stopPropagation(); requestDeleteStatus('${escapeHtml(st)}')" title="刪除「${escapeHtml(st)}」" class="ml-1.5 inline-flex items-center justify-center w-4 h-4 rounded-full text-[10px] leading-none ${isActive ? 'bg-black/20 hover:bg-black/40 text-white' : 'bg-slate-300/70 hover:bg-rose-500 hover:text-white text-slate-600'} transition">✕</span>`
+          : '';
+        return `<button onclick="selectBrushStatus('${escapeHtml(st)}')" class="inline-flex items-center px-2.5 py-1.5 rounded-xl text-xs border transition ${cls}"><span>${escapeHtml(st)}</span>${deleteBtn}</button>`;
       }).join('');
     }
 
@@ -690,7 +746,7 @@
       const summaryBox = document.getElementById('statusSummaryChips');
       let chipsHtml = `<span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-800">實到：${presentMembers} 員</span>`;
 
-      // 依照 appState.statuses 的順序顯示有人的公差
+      // 依照 appState.statuses 的分組順序顯示有人的公差
       const activeStatusKeys = Object.keys(statusGroups);
       const orderedStatuses = [
         ...appState.statuses.filter(s => s !== '實到' && statusGroups[s]),
@@ -759,7 +815,7 @@
     }
 
     // =========================================================================
-    // 6. 互動操作（點擊人員、筆刷模式、彈窗、新增公差）
+    // 6. 互動操作（點擊人員、筆刷模式、彈窗、新增與刪除公差）
     // =========================================================================
     function handlePersonClick(name, unitName) {
       if (interactionMode === 'brush') {
@@ -798,8 +854,13 @@
       document.getElementById('modalPersonUnit').textContent = unitName;
       document.getElementById('modalPersonName').textContent = name;
       document.getElementById('modalNewStatusInput').value = '';
+      renderPersonModalGrid();
+      document.getElementById('personModal').classList.remove('hidden');
+    }
 
-      const currentSt = appState.personStatus[name] || '實到';
+    function renderPersonModalGrid() {
+      if (!modalTargetPerson) return;
+      const currentSt = appState.personStatus[modalTargetPerson] || '實到';
       const grid = document.getElementById('modalStatusGrid');
 
       grid.innerHTML = appState.statuses.map(st => {
@@ -808,14 +869,18 @@
         const cls = isCurrent
           ? `${style.pillActive} ring-2 ring-offset-1 ring-slate-800 font-bold`
           : 'bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-200 font-semibold';
+        const deleteBadge = st !== '實到'
+          ? `<span onclick="event.stopPropagation(); requestDeleteStatus('${escapeHtml(st)}')" title="刪除「${escapeHtml(st)}」" class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-slate-700 hover:bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center shadow cursor-pointer transition">✕</span>`
+          : '';
         return `
-          <button onclick="applyStatusToModalPerson('${escapeHtml(st)}')" class="py-2.5 px-3 rounded-xl text-xs border text-center transition ${cls}">
-            ${escapeHtml(st)}
-          </button>
+          <div class="relative">
+            <button onclick="applyStatusToModalPerson('${escapeHtml(st)}')" class="w-full py-2.5 px-3 rounded-xl text-xs border text-center transition ${cls}">
+              ${escapeHtml(st)}
+            </button>
+            ${deleteBadge}
+          </div>
         `;
       }).join('');
-
-      document.getElementById('personModal').classList.remove('hidden');
     }
 
     function closePersonModal() {
@@ -866,6 +931,106 @@
       closePersonModal();
       refreshAll();
       showToast(`已新增「${val}」並套用`);
+    }
+
+    // 刪除公差邏輯（不可刪除「實到」；若仍有人員使用則自動改回「實到」）
+    function requestDeleteStatus(statusName) {
+      if (statusName === '實到') {
+        showToast('「實到」為預設基準狀態，不可刪除');
+        return;
+      }
+      const affectedMembers = Object.keys(appState.personStatus).filter(
+        name => appState.personStatus[name] === statusName
+      );
+
+      if (affectedMembers.length > 0) {
+        openConfirmModal(
+          `確定刪除公差「${statusName}」？`,
+          `目前仍有 ${affectedMembers.length} 員（${affectedMembers.slice(0, 5).join('、')}${affectedMembers.length > 5 ? ' 等' : ''}）使用此狀態，刪除後將自動將這些人員恢復為「實到」。`,
+          () => executeDeleteStatus(statusName)
+        );
+      } else {
+        executeDeleteStatus(statusName);
+      }
+    }
+
+    function executeDeleteStatus(statusName) {
+      if (statusName === '實到') return;
+      appState.statuses = appState.statuses.filter(s => s !== statusName);
+
+      let resetCount = 0;
+      Object.keys(appState.personStatus).forEach(name => {
+        if (appState.personStatus[name] === statusName) {
+          appState.personStatus[name] = '實到';
+          resetCount++;
+        }
+      });
+
+      if (activeBrushStatus === statusName) {
+        activeBrushStatus = appState.statuses.find(s => s !== '實到') || '實到';
+      }
+
+      refreshAll();
+      if (!document.getElementById('personModal').classList.contains('hidden')) {
+        renderPersonModalGrid();
+      }
+      if (resetCount > 0) {
+        showToast(`🗑️ 已刪除「${statusName}」，並將 ${resetCount} 員改回「實到」`);
+      } else {
+        showToast(`🗑️ 已刪除公差「${statusName}」`);
+      }
+    }
+
+    function openManageStatusesModal() {
+      renderManageStatusesList();
+      document.getElementById('manageStatusesModal').classList.remove('hidden');
+    }
+
+    function closeManageStatusesModal() {
+      document.getElementById('manageStatusesModal').classList.add('hidden');
+    }
+
+    function renderManageStatusesList() {
+      const listEl = document.getElementById('manageStatusesList');
+      if (!listEl) return;
+
+      listEl.innerHTML = appState.statuses.map(st => {
+        const count = Object.values(appState.personStatus).filter(v => v === st).length;
+        const style = getStatusBadgeStyle(st);
+        const isProtected = st === '實到';
+        return `
+          <div class="flex items-center justify-between px-3 py-2 rounded-xl border border-slate-200 bg-slate-50">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded text-xs font-bold ${style.tagBg}">${escapeHtml(st)}</span>
+              <span class="text-xs text-slate-500">目前 ${count} 員</span>
+            </div>
+            ${isProtected
+              ? `<span class="text-[11px] text-slate-400 font-semibold">預設不可刪</span>`
+              : `<button onclick="requestDeleteStatus('${escapeHtml(st)}')" class="px-2.5 py-1 bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 text-xs font-bold rounded-lg transition">刪除</button>`
+            }
+          </div>
+        `;
+      }).join('');
+    }
+
+    function resetDefaultStatuses() {
+      openConfirmModal(
+        '恢復預設公差清單與順序？',
+        '將恢復預設的 11 項公差／假別並依相似性質並排；若有自訂公差仍有人員使用，也會自動改回「實到」。',
+        () => {
+          appState.statuses = [...DEFAULT_STATUSES];
+          Object.keys(appState.personStatus).forEach(name => {
+            if (!appState.statuses.includes(appState.personStatus[name])) {
+              appState.personStatus[name] = '實到';
+            }
+          });
+          if (!appState.statuses.includes(activeBrushStatus)) {
+            activeBrushStatus = '打內務';
+          }
+          refreshAll();
+          showToast('✅ 已恢復預設公差順序');
+        }
+      );
     }
 
     function toggleUnitCollapse(unitId) {
@@ -924,7 +1089,7 @@
       } else if (type === 'keepLongTerm') {
         openConfirmModal(
           '保留長期假別並重置當日勤務？',
-          '系統將保留狀態為「公假、休假、事假、病假」的人員，其餘當日勤務（打內務、內務陪檢、衛哨補休、餐勤、巡水電及自訂勤務）將全數恢復為「實到」。',
+          '系統將保留狀態為「公假、休假、事假、病假」的人員，其餘當日勤務（打內務、內務陪檢、餐勤、巡水電、懇親公差、衛哨補休及自訂勤務）將全數恢復為「實到」。',
           () => {
             Object.keys(appState.personStatus).forEach(name => {
               const st = appState.personStatus[name];
@@ -1130,6 +1295,9 @@
             appState.units = imported.units;
             if (imported.statuses && Array.isArray(imported.statuses)) {
               appState.statuses = imported.statuses;
+              if (!appState.statuses.includes('實到')) {
+                appState.statuses.unshift('實到');
+              }
             }
             appState.units.forEach(u => {
               u.members.forEach(name => {
