@@ -1,0 +1,1291 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>差勤統計系統</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans TC"', 'sans-serif'],
+          },
+          colors: {
+            tactical: {
+              900: '#0f172a',
+              800: '#1e293b',
+              700: '#334155',
+              600: '#475569',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      background-color: #f1f5f9;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* 自訂捲軸樣式 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .person-btn {
+      transition: all 0.12s cubic-bezier(0.4, 0, 0.2, 1);
+      user-select: none;
+    }
+    .person-btn:active {
+      transform: scale(0.96);
+    }
+  </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+  <!-- 頂部導覽與即時儀表板 -->
+  <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <!-- 標題與單位識別 -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center font-bold text-lg shadow-inner">
+              統
+            </div>
+            <div>
+              <h1 class="text-base sm:text-lg font-bold tracking-wide leading-tight">差勤統計系統</h1>
+              <p class="text-xs text-slate-400">中隊部・幕僚・一區(1-5班)・二區(6-10班)・三區(11-15班)</p>
+            </div>
+          </div>
+          <!-- 手機版快速跳轉預覽按鈕 -->
+          <button onclick="scrollToPreview()" class="md:hidden px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg shadow flex items-center gap-1">
+            <span>LINE 預覽</span>
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+        </div>
+
+        <!-- 即時統計數字卡片 -->
+        <div class="grid grid-cols-3 gap-2 sm:gap-3 md:w-auto">
+          <div class="bg-slate-800/90 border border-slate-700 rounded-xl px-3 py-1.5 sm:px-4 sm:py-2 text-center">
+            <div class="text-[11px] sm:text-xs text-slate-400 font-medium">應到總人數</div>
+            <div id="statTotal" class="text-lg sm:text-2xl font-bold text-white leading-tight">159</div>
+          </div>
+          <div class="bg-emerald-950/80 border border-emerald-700/60 rounded-xl px-3 py-1.5 sm:px-4 sm:py-2 text-center">
+            <div class="text-[11px] sm:text-xs text-emerald-300 font-medium">實到人數</div>
+            <div id="statPresent" class="text-lg sm:text-2xl font-bold text-emerald-400 leading-tight">159</div>
+          </div>
+          <div class="bg-amber-950/70 border border-amber-700/60 rounded-xl px-3 py-1.5 sm:px-4 sm:py-2 text-center">
+            <div class="text-[11px] sm:text-xs text-amber-300 font-medium">差勤／缺勤</div>
+            <div id="statAbsent" class="text-lg sm:text-2xl font-bold text-amber-400 leading-tight">0</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主內容雙欄容器 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- 左側：主要操作區 (佔 7 欄) -->
+      <div class="lg:col-span-7 space-y-4">
+
+        <!-- 功能分頁切換列 -->
+        <div class="bg-white p-1.5 rounded-2xl shadow-sm border border-slate-200 grid grid-cols-3 gap-1.5">
+          <button id="tabBtnClick" onclick="switchTab('click')" class="tab-btn py-2.5 px-2 sm:px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 bg-slate-900 text-white shadow-sm">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122"/></svg>
+            <span>點選切換</span>
+          </button>
+          <button id="tabBtnParse" onclick="switchTab('parse')" class="tab-btn py-2.5 px-2 sm:px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            <span>文字批量解析</span>
+          </button>
+          <button id="tabBtnManage" onclick="switchTab('manage')" class="tab-btn py-2.5 px-2 sm:px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+            <span>名單管理／匯入</span>
+          </button>
+        </div>
+
+        <!-- ==================== 分頁 A：點選切換模式 ==================== -->
+        <section id="panelClick" class="space-y-4">
+
+          <!-- 全域狀態一鍵切換列 -->
+          <div class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">全域快速設定：</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 w-full sm:w-auto">
+              <button onclick="confirmResetAction('allPresent')" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-xs font-bold rounded-xl shadow-sm transition text-center">
+                ✓ 一鍵全部實到
+              </button>
+              <button onclick="confirmResetAction('allLeave')" class="px-3 py-2 bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white text-xs font-bold rounded-xl shadow-sm transition text-center">
+                🏖️ 一鍵全部休假
+              </button>
+              <button onclick="confirmResetAction('keepLongTerm')" class="px-3 py-2 bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white text-xs font-bold rounded-xl shadow-sm transition text-center">
+                ↻ 僅重置當日勤務
+              </button>
+            </div>
+          </div>
+          
+          <!-- 筆刷模式與公差選擇工具列 -->
+          <div class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-slate-200 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">操作模式：</span>
+                <div class="inline-flex rounded-xl bg-slate-100 p-1">
+                  <button id="modeSingleBtn" onclick="setInteractionMode('single')" class="px-3 py-1 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm">
+                    單點彈窗選擇
+                  </button>
+                  <button id="modeBrushBtn" onclick="setInteractionMode('brush')" class="px-3 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900">
+                    🖌️ 筆刷連點模式
+                  </button>
+                </div>
+              </div>
+
+              <!-- 搜尋姓名快速定位 -->
+              <div class="relative flex-1 min-w-[140px] max-w-[210px]">
+                <input type="text" id="searchPersonInput" oninput="renderUnits()" placeholder="🔍 搜尋姓名..." class="w-full pl-3 pr-7 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-800" />
+                <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold">✕</button>
+              </div>
+            </div>
+
+            <!-- 筆刷狀態選擇器（筆刷模式開啟時顯示，或作為快速新增公差列） -->
+            <div id="brushSelectorBox" class="hidden pt-2 border-t border-slate-100 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-indigo-700">👇 先點選要套用的公差／假別，再直接點擊下方人員即可連續標記：</span>
+              </div>
+              <div id="brushStatusPills" class="flex flex-wrap gap-1.5">
+                <!-- 由 JS 動態生成狀態膠囊 -->
+              </div>
+            </div>
+
+            <!-- 快速新增自訂公差與區隊篩選 -->
+            <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+              <!-- 區隊篩選器 -->
+              <div class="flex flex-wrap items-center gap-1" id="zoneFilterGroup">
+                <button onclick="setZoneFilter('ALL')" data-zone="ALL" class="zone-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-white">全部 (159)</button>
+                <button onclick="setZoneFilter('HQ')" data-zone="HQ" class="zone-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">中隊部/幕僚</button>
+                <button onclick="setZoneFilter('Z1')" data-zone="Z1" class="zone-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">一區(1-5)</button>
+                <button onclick="setZoneFilter('Z2')" data-zone="Z2" class="zone-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">二區(6-10)</button>
+                <button onclick="setZoneFilter('Z3')" data-zone="Z3" class="zone-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">三區(11-15)</button>
+              </div>
+
+              <!-- 新增公差 -->
+              <div class="flex items-center gap-1.5">
+                <input type="text" id="newCustomStatusInput" placeholder="輸入新公差名稱..." class="w-32 sm:w-36 px-2.5 py-1 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600" onkeypress="if(event.key==='Enter') addCustomStatusFromBar()" />
+                <button onclick="addCustomStatusFromBar()" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-sm whitespace-nowrap">
+                  + 新增公差
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 各單位與建制班人員卡片列表 -->
+          <div id="unitsContainer" class="space-y-3">
+            <!-- 由 JS 動態渲染 -->
+          </div>
+
+          <!-- 時段重置控制列 -->
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-800">時段切換與狀態重置</h3>
+              <p class="text-xs text-slate-500">換下一個時段時，可保留長期假別（公假、休假、事假、病假）僅重置當日勤務，或一鍵切換全員狀態。</p>
+            </div>
+            <div class="flex flex-wrap gap-2 shrink-0">
+              <button onclick="confirmResetAction('keepLongTerm')" class="flex-1 sm:flex-none px-3.5 py-2.5 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-xl shadow-sm transition">
+                保留長期假別（重置當日勤務）
+              </button>
+              <button onclick="confirmResetAction('allLeave')" class="flex-1 sm:flex-none px-3.5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl shadow-sm transition">
+                一鍵全部休假
+              </button>
+              <button onclick="confirmResetAction('allPresent')" class="flex-1 sm:flex-none px-3.5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm transition">
+                一鍵全部實到
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== 分頁 B：文字批量解析 ==================== -->
+        <section id="panelParse" class="hidden space-y-4">
+          <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-4">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h2 class="text-base font-bold text-slate-900">各班回報訊息批量解析</h2>
+                <p class="text-xs text-slate-500 mt-0.5">直接從 LINE 複製 1～15 班回報貼在下方（可一次貼上多班），系統會自動辨識「X員＋公差名稱（人名）」並更新狀態。</p>
+              </div>
+              <button onclick="fillSampleText()" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg shrink-0">
+                填入範例測試
+              </button>
+            </div>
+
+            <textarea id="batchInputText" rows="9" class="w-full p-3.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-800 leading-relaxed" placeholder="請貼上各班回報內容，例如：&#10;1班&#10;應到9員&#10;1員打內務（陳詠琪）&#10;1員內務陪檢 （朱國源）&#10;1員衛哨補休（許傑程）&#10;實到6員&#10;&#10;2班&#10;2員公假（戴佾訓、蔣立人）"></textarea>
+
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer select-none">
+                  <input type="checkbox" id="resetBeforeParse" class="rounded text-slate-900 focus:ring-slate-800" />
+                  <span>解析前先將所有人重置為「實到」</span>
+                </label>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="document.getElementById('batchInputText').value=''" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl">
+                  清空輸入框
+                </button>
+                <button onclick="parseBatchText()" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm flex items-center gap-1.5">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                  <span>開始解析並更新差勤</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 解析結果回饋區 -->
+            <div id="parseResultBox" class="hidden rounded-xl p-3.5 border text-xs space-y-2"></div>
+          </div>
+        </section>
+
+        <!-- ==================== 分頁 C：名單管理／匯入 ==================== -->
+        <section id="panelManage" class="hidden space-y-4">
+          <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div>
+                <h2 class="text-base font-bold text-slate-900">中隊建制名冊管理</h2>
+                <p class="text-xs text-slate-500">可修改各單位與建制班人員名單（姓名請以頓號「、」或逗號分隔），修改後將自動儲存。</p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="exportRosterJSON()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg">
+                  匯出備份 (JSON)
+                </button>
+                <button onclick="triggerImportJSON()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg">
+                  匯入備份
+                </button>
+                <input type="file" id="importJsonFile" accept=".json" class="hidden" onchange="handleImportJSON(event)" />
+                <button onclick="confirmResetRoster()" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold rounded-lg">
+                  恢復預設 159 人名冊
+                </button>
+              </div>
+            </div>
+
+            <div id="rosterEditorList" class="space-y-3 max-h-[550px] overflow-y-auto pr-1">
+              <!-- 由 JS 動態生成各單位名單編輯框 -->
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 flex justify-end">
+              <button onclick="saveRosterEdits()" class="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm">
+                儲存名冊變更
+              </button>
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- 右側：即時 LINE 回報結果預覽區 (佔 5 欄，桌機版黏性定位) -->
+      <aside id="previewSection" class="lg:col-span-5 lg:sticky lg:top-20 space-y-4">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <!-- 預覽區標頭 -->
+          <div class="bg-slate-800 text-white px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <h2 class="text-sm font-bold tracking-wide">LINE 回報文案即時預覽</h2>
+            </div>
+            <span id="previewBadge" class="text-[11px] bg-slate-700 px-2 py-0.5 rounded-md text-slate-300">自動同步</span>
+          </div>
+
+          <div class="p-4 space-y-3.5">
+            <!-- 模板切換按鈕 -->
+            <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
+              <button id="tplDutyBtn" onclick="setReportTemplate('duty')" class="py-2 px-3 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm">
+                📋 差勤人數統計
+              </button>
+              <button id="tplLeaveBtn" onclick="setReportTemplate('leave')" class="py-2 px-3 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900">
+                🏖️ 休假人數回報
+              </button>
+            </div>
+
+            <!-- 日期與時段設定 -->
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-500 mb-1">日期標示</label>
+                <input type="text" id="reportDateInput" oninput="updateReportSettings()" class="w-full px-3 py-1.5 text-xs font-semibold bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-800" />
+              </div>
+              <div id="timeSlotBox">
+                <label class="block text-[11px] font-bold text-slate-500 mb-1">回報時段</label>
+                <input type="text" id="reportTimeInput" oninput="updateReportSettings()" placeholder="例如：0740時" class="w-full px-3 py-1.5 text-xs font-semibold bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-800" />
+              </div>
+            </div>
+
+            <!-- 常用時段快捷按鈕 -->
+            <div id="quickTimeButtons" class="flex flex-wrap gap-1.5">
+              <button onclick="setQuickTime('0740時')" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold rounded-lg">0740時</button>
+              <button onclick="setQuickTime('1330時')" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold rounded-lg">1330時</button>
+              <button onclick="setQuickTime('1830時')" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold rounded-lg">1830時</button>
+              <button onclick="setQuickTime('2100時')" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold rounded-lg">2100時</button>
+            </div>
+
+            <!-- 文案預覽文本框 -->
+            <div class="relative">
+              <textarea id="reportOutputArea" readonly rows="15" class="w-full p-3.5 text-xs sm:text-sm font-normal bg-[#eef7ee] border border-emerald-200 text-slate-900 rounded-xl focus:outline-none leading-relaxed resize-y"></textarea>
+            </div>
+
+            <!-- 一鍵複製按鈕 -->
+            <button onclick="copyReportText()" id="copyMainBtn" class="w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-sm font-bold rounded-xl shadow-md transition flex items-center justify-center gap-2">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
+              <span>一鍵複製 LINE 回報文案</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 各公差人數統計摘要小卡 -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+          <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2.5">目前各類差勤分佈摘要</h3>
+          <div id="statusSummaryChips" class="flex flex-wrap gap-1.5">
+            <!-- 由 JS 動態生成 -->
+          </div>
+        </div>
+      </aside>
+
+    </div>
+  </main>
+
+  <!-- ==================== 單人狀態快速選擇彈窗 ==================== -->
+  <div id="personModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this) closePersonModal()">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden animate-slide-up">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <span id="modalPersonUnit" class="text-xs text-emerald-400 font-semibold block">建制1班</span>
+          <h3 id="modalPersonName" class="text-lg font-bold">陳詠琪</h3>
+        </div>
+        <button onclick="closePersonModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300">✕</button>
+      </div>
+
+      <div class="p-4 sm:p-5 space-y-4 max-h-[75vh] overflow-y-auto">
+        <div>
+          <div class="text-xs font-bold text-slate-500 mb-2">請選擇該員目前狀態：</div>
+          <div id="modalStatusGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <!-- 由 JS 動態生成 -->
+          </div>
+        </div>
+
+        <!-- 彈窗內快速新增自訂公差 -->
+        <div class="pt-3 border-t border-slate-100">
+          <label class="block text-xs font-bold text-slate-500 mb-1.5">或新增其他公差項目並直接套用：</label>
+          <div class="flex gap-2">
+            <input type="text" id="modalNewStatusInput" placeholder="輸入公差名稱（如：軍械公差）" class="flex-1 px-3 py-2 text-xs border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600" onkeypress="if(event.key==='Enter') addAndApplyStatusInModal()" />
+            <button onclick="addAndApplyStatusInModal()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl whitespace-nowrap">
+              新增並套用
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 自訂確認對話框（取代 confirm） ==================== -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target===this) closeConfirmModal()">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-5 space-y-4">
+      <h3 id="confirmModalTitle" class="text-base font-bold text-slate-900">確認操作</h3>
+      <p id="confirmModalDesc" class="text-xs sm:text-sm text-slate-600 leading-relaxed"></p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeConfirmModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl">取消</button>
+        <button id="confirmModalOkBtn" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl">確定執行</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== Toast 訊息提示框 ==================== -->
+  <div id="toastBox" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+    <div id="toastContent" class="bg-slate-900 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-full shadow-xl flex items-center gap-2">
+      <span>✅ 已複製到剪貼簿</span>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 預設資料定義（嚴格依照單位與班別順序排列，共 159 員）
+    // =========================================================================
+    const DEFAULT_UNITS = [
+      { id: 'hq_command', zone: 'HQ', name: '實習中隊部', members: ['林柏宇', '林瑞堂', '蘇鈺茗'] },
+      { id: 'hq_staff',   zone: 'HQ', name: '幕僚',       members: ['郭庭佑', '許瑜容', '蘇俊嘉', '吳宗祐', '蔡峻輔', '陽雲皓'] },
+      { id: 'z1_leader',  zone: 'Z1', name: '一區實習區隊長', members: ['許惠琳'] },
+      { id: 'sq_01',      zone: 'Z1', name: '建制1班',    members: ['陳詠琪', '許傑程', '朱國源', '李誠瑋', '許禮鈞', '廖一錡', '廖予嫣', '藍沉芹', '劉芳妤'] },
+      { id: 'sq_02',      zone: 'Z1', name: '建制2班',    members: ['戴佾訓', '蔣立人', '李宗諭', '李承陽', '陳育倫', '林承甫', '連瑞祥', '田怡華', '林紋菁'] },
+      { id: 'sq_03',      zone: 'Z1', name: '建制3班',    members: ['許怡婷', '吳紘睿', '陳宇唐', '陳信瑋', '湯士緯', '詹揚正', '黃聖雅', '黃亭儀', '嚴可涵'] },
+      { id: 'sq_04',      zone: 'Z1', name: '建制4班',    members: ['陳昱熙', '李臆全', '湯淞琪', '林家宇', '邱文謙', '徐旭東', '高峻傑', '莊俐鈴', '蔡郁潔'] },
+      { id: 'sq_05',      zone: 'Z1', name: '建制5班',    members: ['鍾迪軒', '黃喬偉', '王科穎', '沈起安', '呂紹鳴', '王彥', '盧姿瑜', '羅國瑜'] },
+      { id: 'z2_leader',  zone: 'Z2', name: '二區實習區隊長', members: ['趙百睿'] },
+      { id: 'sq_06',      zone: 'Z2', name: '建制6班',    members: ['陳文正', '歐智賢', '蔣豐懋', '林士鎰', '張爾鑠', '陳德修', '鄭宇謙', '李懿純', '黃秋燕'] },
+      { id: 'sq_07',      zone: 'Z2', name: '建制7班',    members: ['羅欽瑋', '潘得銘', '黃昭融', '葉政庭', '尤于綸', '譚博謙', '朱子雋', '游家杰'] },
+      { id: 'sq_08',      zone: 'Z2', name: '建制8班',    members: ['蔡宜玹', '楊仲凱', '吳倫威', '林建佑', '柳雅翰', '陳佳㝝', '陳冠良', '黃威捷', '彭于宸', '梁天馨'] },
+      { id: 'sq_09',      zone: 'Z2', name: '建制9班',    members: ['梁浩瑋', '江驊庭', '林昆憲', '吳宥慶', '郭昶邑', '李駿諵', '張天成', '林曜慶', '蕭楚軒'] },
+      { id: 'sq_10',      zone: 'Z2', name: '建制10班',   members: ['黃唯蓁', '詹世謙', '許一晨', '林穎', '曹勝文', '許志鵬', '陳孫紹傑', '邱宇婕', '張瀞蔆'] },
+      { id: 'z3_leader',  zone: 'Z3', name: '三區實習區隊長', members: ['温梧淮'] },
+      { id: 'sq_11',      zone: 'Z3', name: '建制11班',   members: ['李沛萱', '黃逸軒', '陳昀澤', '杜權恩', '楊翔竣', '汪柏先', '崔詠豪', '黃馨'] },
+      { id: 'sq_12',      zone: 'Z3', name: '建制12班',   members: ['常秉言', '陳勝利', '黎力嘉', '高亮宇', '高海峻', '王昱翔', '蔣榮蒼', '陳芯媛', '張馨予', '陳奕嫻'] },
+      { id: 'sq_13',      zone: 'Z3', name: '建制13班',   members: ['徐敏宗', '賴昱嘉', '杜志鑫', '鄭而凱', '林宏昇', '楊于霆', '林祥宜', '胡嘉芸', '梁品渝'] },
+      { id: 'sq_14',      zone: 'Z3', name: '建制14班',   members: ['楊人龍', '蘇沛蓁', '李璇', '鄭宇任', '陳冠彰', '陳以禎', '林柔君', '黃詩芸', '楊峻淞', '賴智巧', '孟繁宇', '溫珮汝', '朱靜茹', '施嘉峻', '邱鈺茹'] },
+      { id: 'sq_15',      zone: 'Z3', name: '建制15班',   members: ['林慧貞', '許雅鈴', '黃佳勻', '郭峻廷', '劉佳瑩', '許瑜珊', '潘姿怡', '曾紫楹', '簡雅偵', '楊羚莉', '賴建宏', '張哲誌', '謝承恩', '張紹芃', '洪唸芩', '蔡言濬'] }
+    ];
+
+    const DEFAULT_STATUSES = [
+      '實到',
+      '打內務',
+      '內務陪檢',
+      '衛哨補休',
+      '餐勤',
+      '懇親公差',
+      '公假',
+      '巡水電',
+      '休假',
+      '事假',
+      '病假'
+    ];
+
+    // 長期假別（保留長期假別重置時，這些狀態會被保留）
+    const LONG_TERM_STATUSES = ['公假', '休假', '事假', '病假'];
+
+    const STORAGE_KEY = 'squadron_1_6_attendance_v1';
+
+    // =========================================================================
+    // 2. 應用程式狀態 (State)
+    // =========================================================================
+    let appState = {
+      units: JSON.parse(JSON.stringify(DEFAULT_UNITS)),
+      statuses: [...DEFAULT_STATUSES],
+      personStatus: {}, // { '陳詠琪': '實到', ... }
+      collapsedUnits: {}, // { 'sq_01': true }
+      reportTemplate: 'duty', // 'duty' | 'leave'
+      reportDate: '',
+      reportTime: '0740時'
+    };
+
+    // 介面互動暫存狀態
+    let currentTab = 'click';
+    let interactionMode = 'single'; // 'single' | 'brush'
+    let activeBrushStatus = '打內務';
+    let currentZoneFilter = 'ALL';
+    let modalTargetPerson = null;
+    let pendingConfirmCallback = null;
+
+    // =========================================================================
+    // 3. 初始化與持久化儲存
+    // =========================================================================
+    function getFormattedToday() {
+      const now = new Date();
+      const month = now.getMonth() + 1;
+      const day = now.getDate();
+      const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
+      const w = weekdays[now.getDay()];
+      return `${month}/${day} (${w})`;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.units && Array.isArray(parsed.units)) appState.units = parsed.units;
+          if (parsed.statuses && Array.isArray(parsed.statuses)) appState.statuses = parsed.statuses;
+          if (parsed.personStatus && typeof parsed.personStatus === 'object') appState.personStatus = parsed.personStatus;
+          if (parsed.collapsedUnits && typeof parsed.collapsedUnits === 'object') appState.collapsedUnits = parsed.collapsedUnits;
+          if (parsed.reportTemplate) appState.reportTemplate = parsed.reportTemplate;
+          if (parsed.reportDate) appState.reportDate = parsed.reportDate;
+          if (parsed.reportTime) appState.reportTime = parsed.reportTime;
+        }
+      } catch (e) {
+        console.error('讀取儲存資料失敗:', e);
+      }
+
+      // 預設今日日期
+      if (!appState.reportDate) {
+        appState.reportDate = getFormattedToday();
+      }
+
+      // 確保所有名冊內人員都有預設狀態
+      appState.units.forEach(u => {
+        u.members.forEach(name => {
+          if (!appState.personStatus[name] || !appState.statuses.includes(appState.personStatus[name])) {
+            appState.personStatus[name] = '實到';
+          }
+        });
+      });
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.error('儲存資料失敗:', e);
+      }
+    }
+
+    // =========================================================================
+    // 4. 狀態樣式配色輔助函式
+    // =========================================================================
+    function getStatusBadgeStyle(status) {
+      if (status === '實到') {
+        return {
+          btnBg: 'bg-emerald-50 hover:bg-emerald-100 border-emerald-300 text-emerald-950',
+          tagBg: 'bg-emerald-600 text-white',
+          pillActive: 'bg-emerald-600 text-white border-emerald-600'
+        };
+      }
+      if (['休假', '公假', '事假', '病假'].includes(status)) {
+        return {
+          btnBg: 'bg-rose-50 hover:bg-rose-100 border-rose-300 text-rose-950',
+          tagBg: 'bg-rose-600 text-white',
+          pillActive: 'bg-rose-600 text-white border-rose-600'
+        };
+      }
+      if (['打內務', '內務陪檢', '餐勤', '巡水電', '懇親公差'].includes(status)) {
+        return {
+          btnBg: 'bg-amber-50 hover:bg-amber-100 border-amber-300 text-amber-950',
+          tagBg: 'bg-amber-600 text-white',
+          pillActive: 'bg-amber-600 text-white border-amber-600'
+        };
+      }
+      // 衛哨補休或其他自訂公差
+      return {
+        btnBg: 'bg-indigo-50 hover:bg-indigo-100 border-indigo-300 text-indigo-950',
+        tagBg: 'bg-indigo-600 text-white',
+        pillActive: 'bg-indigo-600 text-white border-indigo-600'
+      };
+    }
+
+    // =========================================================================
+    // 5. 核心渲染與統計邏輯
+    // =========================================================================
+    function refreshAll() {
+      saveState();
+      renderBrushPills();
+      renderUnits();
+      updateStatisticsAndReport();
+    }
+
+    function renderBrushPills() {
+      const container = document.getElementById('brushStatusPills');
+      if (!container) return;
+      container.innerHTML = appState.statuses.map(st => {
+        const isActive = activeBrushStatus === st;
+        const style = getStatusBadgeStyle(st);
+        const cls = isActive
+          ? `${style.pillActive} ring-2 ring-offset-1 ring-slate-400 font-bold`
+          : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200 font-medium';
+        return `<button onclick="selectBrushStatus('${escapeHtml(st)}')" class="px-2.5 py-1.5 rounded-xl text-xs border transition ${cls}">${escapeHtml(st)}</button>`;
+      }).join('');
+    }
+
+    function renderUnits() {
+      const container = document.getElementById('unitsContainer');
+      const keyword = (document.getElementById('searchPersonInput')?.value || '').trim();
+      const clearBtn = document.getElementById('clearSearchBtn');
+      if (clearBtn) clearBtn.classList.toggle('hidden', keyword.length === 0);
+
+      let html = '';
+
+      appState.units.forEach(unit => {
+        // 區隊篩選
+        if (currentZoneFilter !== 'ALL' && unit.zone !== currentZoneFilter) return;
+
+        // 姓名搜尋過濾
+        const filteredMembers = keyword
+          ? unit.members.filter(m => m.includes(keyword))
+          : unit.members;
+
+        if (keyword && filteredMembers.length === 0) return;
+
+        const totalCount = unit.members.length;
+        const presentCount = unit.members.filter(m => (appState.personStatus[m] || '實到') === '實到').length;
+        const absentCount = totalCount - presentCount;
+        const isCollapsed = !!appState.collapsedUnits[unit.id] && !keyword;
+
+        html += `
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <!-- 單位標題列 -->
+            <div onclick="toggleUnitCollapse('${unit.id}')" class="px-4 py-2.5 bg-slate-50 hover:bg-slate-100/80 border-b border-slate-200/80 flex items-center justify-between cursor-pointer select-none">
+              <div class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-slate-400 transition-transform ${isCollapsed ? '-rotate-90' : ''}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                </svg>
+                <span class="font-bold text-sm text-slate-800">${escapeHtml(unit.name)}</span>
+                <span class="text-xs text-slate-500">(${totalCount}員)</span>
+              </div>
+              <div class="flex items-center gap-1.5 text-xs font-bold">
+                <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800">實到 ${presentCount}</span>
+                ${absentCount > 0 ? `<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800">差勤 ${absentCount}</span>` : ''}
+              </div>
+            </div>
+
+            <!-- 人員按鈕網格 -->
+            <div class="${isCollapsed ? 'hidden' : 'p-3 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2'}">
+              ${filteredMembers.map(name => {
+                const st = appState.personStatus[name] || '實到';
+                const style = getStatusBadgeStyle(st);
+                return `
+                  <button onclick="handlePersonClick('${escapeHtml(name)}', '${escapeHtml(unit.name)}')"
+                    class="person-btn border rounded-xl p-2 flex flex-col items-center justify-center text-center min-h-[58px] shadow-2xs ${style.btnBg}">
+                    <span class="text-sm font-bold tracking-tight leading-snug">${escapeHtml(name)}</span>
+                    <span class="mt-1 px-1.5 py-0.5 rounded text-[10px] font-bold leading-none ${style.tagBg}">
+                      ${escapeHtml(st)}
+                    </span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      });
+
+      if (!html) {
+        html = `<div class="bg-white rounded-2xl p-8 text-center text-sm text-slate-500 border border-slate-200">找不到符合「${escapeHtml(keyword)}」的人員</div>`;
+      }
+
+      container.innerHTML = html;
+    }
+
+    function updateStatisticsAndReport() {
+      let totalMembers = 0;
+      let presentMembers = 0;
+
+      // 依單位與班別順序收集各公差人員名單
+      const statusGroups = {}; // { '打內務': ['陳詠琪', ...], ... }
+
+      appState.units.forEach(unit => {
+        unit.members.forEach(name => {
+          totalMembers++;
+          const st = appState.personStatus[name] || '實到';
+          if (st === '實到') {
+            presentMembers++;
+          } else {
+            if (!statusGroups[st]) statusGroups[st] = [];
+            statusGroups[st].push(name);
+          }
+        });
+      });
+
+      const absentMembers = totalMembers - presentMembers;
+
+      // 更新頂部儀表板數字
+      document.getElementById('statTotal').textContent = totalMembers;
+      document.getElementById('statPresent').textContent = presentMembers;
+      document.getElementById('statAbsent').textContent = absentMembers;
+
+      // 更新右側分佈摘要小卡
+      const summaryBox = document.getElementById('statusSummaryChips');
+      let chipsHtml = `<span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-800">實到：${presentMembers} 員</span>`;
+
+      // 依照 appState.statuses 的順序顯示有人的公差
+      const activeStatusKeys = Object.keys(statusGroups);
+      const orderedStatuses = [
+        ...appState.statuses.filter(s => s !== '實到' && statusGroups[s]),
+        ...activeStatusKeys.filter(s => !appState.statuses.includes(s))
+      ];
+
+      orderedStatuses.forEach(st => {
+        const list = statusGroups[st];
+        if (list && list.length > 0) {
+          const style = getStatusBadgeStyle(st);
+          chipsHtml += `<span class="px-2.5 py-1 rounded-lg text-xs font-bold ${style.tagBg}">${escapeHtml(st)}：${list.length} 員</span>`;
+        }
+      });
+      summaryBox.innerHTML = chipsHtml;
+
+      // 產出 LINE 回報文案
+      const dateStr = (appState.reportDate || getFormattedToday()).trim();
+      const timeStr = (appState.reportTime || '').trim();
+      let reportText = '';
+
+      if (appState.reportTemplate === 'duty') {
+        // 模板 1：差勤人數統計
+        const headerTime = timeStr ? ` ${timeStr}` : '';
+        reportText += `報告區隊長，以下為 ${dateStr}${headerTime} 差勤人數統計：\n\n`;
+        reportText += `應到 ${totalMembers} 員\n`;
+
+        if (orderedStatuses.length > 0) {
+          reportText += `除\n`;
+          const blocks = orderedStatuses.map(st => {
+            const names = statusGroups[st];
+            return `${names.length} 員${st}（${names.join('、')}）`;
+          });
+          reportText += blocks.join('\n\n') + '\n\n';
+        } else {
+          reportText += `\n`;
+        }
+
+        reportText += `差勤合計 ${absentMembers} 員\n`;
+        reportText += `實到 ${presentMembers} 員\n\n`;
+        reportText += `請區隊長核示，謝謝區隊長。`;
+      } else {
+        // 模板 2：休假人數回報（休假優先排在第一項，其餘差事接續）
+        reportText += `報告區隊長，以下為 ${dateStr} 一中隊休假人數\n\n`;
+        reportText += `應到 ${totalMembers} 員\n\n`;
+
+        const leaveOrdered = [];
+        if (statusGroups['休假']) leaveOrdered.push('休假');
+        orderedStatuses.forEach(st => {
+          if (st !== '休假') leaveOrdered.push(st);
+        });
+
+        if (leaveOrdered.length > 0) {
+          const blocks = leaveOrdered.map(st => {
+            const names = statusGroups[st];
+            return `${names.length} 員${st}（${names.join('、')}）`;
+          });
+          reportText += blocks.join('\n\n') + '\n\n';
+        }
+
+        reportText += `合計差事：${absentMembers} 員\n`;
+        reportText += `實到：${presentMembers} 員\n\n`;
+        reportText += `請區隊長核示，謝謝區隊長。`;
+      }
+
+      document.getElementById('reportOutputArea').value = reportText;
+    }
+
+    // =========================================================================
+    // 6. 互動操作（點擊人員、筆刷模式、彈窗、新增公差）
+    // =========================================================================
+    function handlePersonClick(name, unitName) {
+      if (interactionMode === 'brush') {
+        appState.personStatus[name] = activeBrushStatus;
+        refreshAll();
+        showToast(`已將 ${name} 設為「${activeBrushStatus}」`);
+      } else {
+        openPersonModal(name, unitName);
+      }
+    }
+
+    function setInteractionMode(mode) {
+      interactionMode = mode;
+      const singleBtn = document.getElementById('modeSingleBtn');
+      const brushBtn = document.getElementById('modeBrushBtn');
+      const brushBox = document.getElementById('brushSelectorBox');
+
+      if (mode === 'brush') {
+        singleBtn.className = 'px-3 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900';
+        brushBtn.className = 'px-3 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-sm';
+        brushBox.classList.remove('hidden');
+      } else {
+        singleBtn.className = 'px-3 py-1 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm';
+        brushBtn.className = 'px-3 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900';
+        brushBox.classList.add('hidden');
+      }
+    }
+
+    function selectBrushStatus(status) {
+      activeBrushStatus = status;
+      renderBrushPills();
+    }
+
+    function openPersonModal(name, unitName) {
+      modalTargetPerson = name;
+      document.getElementById('modalPersonUnit').textContent = unitName;
+      document.getElementById('modalPersonName').textContent = name;
+      document.getElementById('modalNewStatusInput').value = '';
+
+      const currentSt = appState.personStatus[name] || '實到';
+      const grid = document.getElementById('modalStatusGrid');
+
+      grid.innerHTML = appState.statuses.map(st => {
+        const isCurrent = currentSt === st;
+        const style = getStatusBadgeStyle(st);
+        const cls = isCurrent
+          ? `${style.pillActive} ring-2 ring-offset-1 ring-slate-800 font-bold`
+          : 'bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-200 font-semibold';
+        return `
+          <button onclick="applyStatusToModalPerson('${escapeHtml(st)}')" class="py-2.5 px-3 rounded-xl text-xs border text-center transition ${cls}">
+            ${escapeHtml(st)}
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('personModal').classList.remove('hidden');
+    }
+
+    function closePersonModal() {
+      document.getElementById('personModal').classList.add('hidden');
+      modalTargetPerson = null;
+    }
+
+    function applyStatusToModalPerson(status) {
+      if (!modalTargetPerson) return;
+      appState.personStatus[modalTargetPerson] = status;
+      closePersonModal();
+      refreshAll();
+    }
+
+    function ensureStatusExists(statusName) {
+      const clean = statusName.trim();
+      if (!clean) return null;
+      if (!appState.statuses.includes(clean)) {
+        appState.statuses.push(clean);
+      }
+      return clean;
+    }
+
+    function addCustomStatusFromBar() {
+      const input = document.getElementById('newCustomStatusInput');
+      const val = ensureStatusExists(input.value);
+      if (!val) {
+        showToast('請輸入公差名稱');
+        return;
+      }
+      input.value = '';
+      activeBrushStatus = val;
+      setInteractionMode('brush');
+      refreshAll();
+      showToast(`已新增公差「${val}」並切換為筆刷模式`);
+    }
+
+    function addAndApplyStatusInModal() {
+      const input = document.getElementById('modalNewStatusInput');
+      const val = ensureStatusExists(input.value);
+      if (!val) {
+        showToast('請輸入公差名稱');
+        return;
+      }
+      if (modalTargetPerson) {
+        appState.personStatus[modalTargetPerson] = val;
+      }
+      closePersonModal();
+      refreshAll();
+      showToast(`已新增「${val}」並套用`);
+    }
+
+    function toggleUnitCollapse(unitId) {
+      appState.collapsedUnits[unitId] = !appState.collapsedUnits[unitId];
+      saveState();
+      renderUnits();
+    }
+
+    function setZoneFilter(zone) {
+      currentZoneFilter = zone;
+      document.querySelectorAll('.zone-filter-btn').forEach(btn => {
+        if (btn.dataset.zone === zone) {
+          btn.className = 'zone-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-white';
+        } else {
+          btn.className = 'zone-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200';
+        }
+      });
+      renderUnits();
+    }
+
+    function clearSearch() {
+      document.getElementById('searchPersonInput').value = '';
+      renderUnits();
+    }
+
+    // =========================================================================
+    // 7. 時段重置控制
+    // =========================================================================
+    function confirmResetAction(type) {
+      if (type === 'allPresent') {
+        openConfirmModal(
+          '確定將全員設為「實到」？',
+          '這將會把全體 159 員（包含公假、休假等）的狀態全部恢復為「實到」。',
+          () => {
+            Object.keys(appState.personStatus).forEach(name => {
+              appState.personStatus[name] = '實到';
+            });
+            refreshAll();
+            showToast('✅ 已將全部人員設為「實到」');
+          }
+        );
+      } else if (type === 'allLeave') {
+        openConfirmModal(
+          '確定將全員設為「休假」？',
+          '這將會把全體 159 員的狀態全部設為「休假」（方便您接著微調留守、公假或事假人員），並自動切換為休假回報模板。',
+          () => {
+            ensureStatusExists('休假');
+            Object.keys(appState.personStatus).forEach(name => {
+              appState.personStatus[name] = '休假';
+            });
+            setReportTemplate('leave');
+            refreshAll();
+            showToast('🏖️ 已將全部人員設為「休假」');
+          }
+        );
+      } else if (type === 'keepLongTerm') {
+        openConfirmModal(
+          '保留長期假別並重置當日勤務？',
+          '系統將保留狀態為「公假、休假、事假、病假」的人員，其餘當日勤務（打內務、內務陪檢、衛哨補休、餐勤、巡水電及自訂勤務）將全數恢復為「實到」。',
+          () => {
+            Object.keys(appState.personStatus).forEach(name => {
+              const st = appState.personStatus[name];
+              if (!LONG_TERM_STATUSES.includes(st)) {
+                appState.personStatus[name] = '實到';
+              }
+            });
+            refreshAll();
+            showToast('✅ 已保留長期假別並重置當日勤務');
+          }
+        );
+      }
+    }
+
+    // =========================================================================
+    // 8. 文字批量解析引擎
+    // =========================================================================
+    function fillSampleText() {
+      document.getElementById('batchInputText').value =
+`1班
+應到9員
+1員打內務（陳詠琪）
+1員內務陪檢 （朱國源）
+1員衛哨補休（許傑程）
+實到6員
+
+2班
+應到9員
+2員公假（戴佾訓、蔣立人）
+實到7員
+
+14班
+應到15員
+3員餐勤（楊人龍、蘇沛蓁、李璇）
+實到12員`;
+    }
+
+    function parseBatchText() {
+      const rawText = document.getElementById('batchInputText').value;
+      if (!rawText.trim()) {
+        showToast('請先貼上各班回報文字');
+        return;
+      }
+
+      if (document.getElementById('resetBeforeParse').checked) {
+        Object.keys(appState.personStatus).forEach(name => {
+          appState.personStatus[name] = '實到';
+        });
+      }
+
+      // 建立名冊快速查找 Set
+      const validMemberSet = new Set();
+      appState.units.forEach(u => u.members.forEach(m => validMemberSet.add(m)));
+
+      // 正則表達式：匹配「數字 + 員 + 公差名稱 + (人名列表)」
+      // 支援全形括號（）與半形括號()，以及空白
+      const itemRegex = /(\d+)\s*員\s*([^\d\s（()）\n\r:：]+)\s*[（(]([^）)]+)[）)]/g;
+
+      let match;
+      let updatedRecords = [];
+      let unmatchedNames = [];
+      let matchCount = 0;
+
+      while ((match = itemRegex.exec(rawText)) !== null) {
+        const dutyName = match[2].trim();
+        const namesRaw = match[3].trim();
+
+        // 排除誤抓「應到X員」或「實到X員」
+        if (dutyName === '應到' || dutyName === '實到' || dutyName === '差勤合計' || dutyName === '合計差事') {
+          continue;
+        }
+
+        // 若公差名稱不在清單內，自動加入
+        ensureStatusExists(dutyName);
+
+        // 拆解括號內的人名（支援頓號、逗號、全形逗號、空格、斜線）
+        const names = namesRaw.split(/[、，,\s/／]+/).map(n => n.trim()).filter(Boolean);
+
+        names.forEach(personName => {
+          if (validMemberSet.has(personName)) {
+            appState.personStatus[personName] = dutyName;
+            updatedRecords.push(`${personName} → ${dutyName}`);
+            matchCount++;
+          } else {
+            unmatchedNames.push(`${personName}（${dutyName}）`);
+          }
+        });
+      }
+
+      const resultBox = document.getElementById('parseResultBox');
+      resultBox.classList.remove('hidden');
+
+      if (matchCount === 0 && unmatchedNames.length === 0) {
+        resultBox.className = 'rounded-xl p-3.5 border border-rose-200 bg-rose-50 text-rose-800 text-xs space-y-1';
+        resultBox.innerHTML = `<div class="font-bold">⚠️ 未辨識到符合格式的差勤項目</div><div>請確認文字中包含如「1員打內務（陳詠琪）」的格式。</div>`;
+        return;
+      }
+
+      let html = `<div class="font-bold text-emerald-800">✅ 解析完成！共成功更新 ${matchCount} 筆人員狀態：</div>`;
+      if (updatedRecords.length > 0) {
+        html += `<div class="text-slate-700 leading-relaxed">${updatedRecords.map(r => escapeHtml(r)).join('、')}</div>`;
+      }
+      if (unmatchedNames.length > 0) {
+        html += `<div class="pt-1.5 mt-1.5 border-t border-amber-200 text-amber-800 font-semibold">⚠️ 以下姓名未在建制名冊中找到（請檢查是否有錯別字）：${unmatchedNames.map(u => escapeHtml(u)).join('、')}</div>`;
+      }
+
+      resultBox.className = 'rounded-xl p-3.5 border border-emerald-200 bg-emerald-50/70 text-xs space-y-1';
+      resultBox.innerHTML = html;
+
+      refreshAll();
+      showToast(`✅ 成功解析並更新 ${matchCount} 員狀態`);
+    }
+
+    // =========================================================================
+    // 9. 名單管理／匯入／匯出
+    // =========================================================================
+    function renderRosterEditor() {
+      const container = document.getElementById('rosterEditorList');
+      container.innerHTML = appState.units.map((unit, idx) => `
+        <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-bold text-slate-800">${escapeHtml(unit.name)}（目前 ${unit.members.length} 人）</label>
+            <span class="text-[11px] text-slate-400">順序 #${idx + 1}</span>
+          </div>
+          <textarea data-unit-id="${unit.id}" rows="2" class="roster-unit-textarea w-full p-2 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-800">${escapeHtml(unit.members.join('、'))}</textarea>
+        </div>
+      `).join('');
+    }
+
+    function saveRosterEdits() {
+      const textareas = document.querySelectorAll('.roster-unit-textarea');
+      const newUnits = JSON.parse(JSON.stringify(appState.units));
+
+      textareas.forEach(ta => {
+        const uid = ta.dataset.unitId;
+        const unit = newUnits.find(u => u.id === uid);
+        if (unit) {
+          const names = ta.value.split(/[、，,\s\n\r]+/).map(n => n.trim()).filter(Boolean);
+          unit.members = names;
+        }
+      });
+
+      appState.units = newUnits;
+      // 補齊新成員預設狀態
+      appState.units.forEach(u => {
+        u.members.forEach(name => {
+          if (!appState.personStatus[name]) {
+            appState.personStatus[name] = '實到';
+          }
+        });
+      });
+
+      renderRosterEditor();
+      refreshAll();
+      showToast('✅ 名冊已儲存並重新計算應到人數');
+    }
+
+    function confirmResetRoster() {
+      openConfirmModal(
+        '恢復預設 159 人名冊？',
+        '這將會把所有單位與 1～15 班人員名單恢復為初始設定的 159 人名冊。',
+        () => {
+          appState.units = JSON.parse(JSON.stringify(DEFAULT_UNITS));
+          appState.units.forEach(u => {
+            u.members.forEach(name => {
+              if (!appState.personStatus[name]) appState.personStatus[name] = '實到';
+            });
+          });
+          renderRosterEditor();
+          refreshAll();
+          showToast('✅ 已恢復預設 159 人名冊');
+        }
+      );
+    }
+
+    function exportRosterJSON() {
+      const dataStr = JSON.stringify({
+        units: appState.units,
+        statuses: appState.statuses
+      }, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `差勤統計系統名冊備份_${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('✅ 已下載 JSON 備份檔');
+    }
+
+    function triggerImportJSON() {
+      document.getElementById('importJsonFile').click();
+    }
+
+    function handleImportJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (imported.units && Array.isArray(imported.units)) {
+            appState.units = imported.units;
+            if (imported.statuses && Array.isArray(imported.statuses)) {
+              appState.statuses = imported.statuses;
+            }
+            appState.units.forEach(u => {
+              u.members.forEach(name => {
+                if (!appState.personStatus[name]) appState.personStatus[name] = '實到';
+              });
+            });
+            renderRosterEditor();
+            refreshAll();
+            showToast('✅ 成功匯入名冊備份');
+          } else {
+            showToast('❌ 檔案格式不符');
+          }
+        } catch (err) {
+          showToast('❌ 讀取 JSON 檔案失敗');
+        }
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    // =========================================================================
+    // 10. 預覽模板、分頁切換與複製功能
+    // =========================================================================
+    function switchTab(tabName) {
+      currentTab = tabName;
+      const panels = {
+        click: document.getElementById('panelClick'),
+        parse: document.getElementById('panelParse'),
+        manage: document.getElementById('panelManage')
+      };
+      const btns = {
+        click: document.getElementById('tabBtnClick'),
+        parse: document.getElementById('tabBtnParse'),
+        manage: document.getElementById('tabBtnManage')
+      };
+
+      Object.keys(panels).forEach(k => {
+        panels[k].classList.toggle('hidden', k !== tabName);
+        if (k === tabName) {
+          btns[k].className = 'tab-btn py-2.5 px-2 sm:px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 bg-slate-900 text-white shadow-sm';
+        } else {
+          btns[k].className = 'tab-btn py-2.5 px-2 sm:px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100';
+        }
+      });
+
+      if (tabName === 'manage') {
+        renderRosterEditor();
+      }
+    }
+
+    function setReportTemplate(tpl) {
+      appState.reportTemplate = tpl;
+      const dutyBtn = document.getElementById('tplDutyBtn');
+      const leaveBtn = document.getElementById('tplLeaveBtn');
+      const timeBox = document.getElementById('timeSlotBox');
+      const quickTimeBox = document.getElementById('quickTimeButtons');
+
+      if (tpl === 'duty') {
+        dutyBtn.className = 'py-2 px-3 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm';
+        leaveBtn.className = 'py-2 px-3 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900';
+        timeBox.classList.remove('opacity-40', 'pointer-events-none');
+        quickTimeBox.classList.remove('hidden');
+      } else {
+        dutyBtn.className = 'py-2 px-3 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900';
+        leaveBtn.className = 'py-2 px-3 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm';
+        timeBox.classList.add('opacity-40', 'pointer-events-none');
+        quickTimeBox.classList.add('hidden');
+      }
+
+      saveState();
+      updateStatisticsAndReport();
+    }
+
+    function updateReportSettings() {
+      appState.reportDate = document.getElementById('reportDateInput').value;
+      appState.reportTime = document.getElementById('reportTimeInput').value;
+      saveState();
+      updateStatisticsAndReport();
+    }
+
+    function setQuickTime(t) {
+      document.getElementById('reportTimeInput').value = t;
+      updateReportSettings();
+    }
+
+    function copyReportText() {
+      const textarea = document.getElementById('reportOutputArea');
+      textarea.select();
+      textarea.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        showToast('✅ 已複製 LINE 回報文案！可直接貼上發送');
+      } catch (err) {
+        showToast('❌ 複製失敗，請手動全選複製');
+      }
+      window.getSelection()?.removeAllRanges();
+    }
+
+    function scrollToPreview() {
+      document.getElementById('previewSection').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // =========================================================================
+    // 11. 通用工具函式（確認對話框、Toast、HTML 跳脫）
+    // =========================================================================
+    function openConfirmModal(title, desc, onConfirm) {
+      document.getElementById('confirmModalTitle').textContent = title;
+      document.getElementById('confirmModalDesc').textContent = desc;
+      pendingConfirmCallback = onConfirm;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.add('hidden');
+      pendingConfirmCallback = null;
+    }
+
+    document.getElementById('confirmModalOkBtn').addEventListener('click', () => {
+      if (typeof pendingConfirmCallback === 'function') {
+        pendingConfirmCallback();
+      }
+      closeConfirmModal();
+    });
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      const content = document.getElementById('toastContent');
+      content.textContent = msg;
+      box.classList.remove('opacity-0');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // =========================================================================
+    // 12. 啟動網頁
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      document.getElementById('reportDateInput').value = appState.reportDate;
+      document.getElementById('reportTimeInput').value = appState.reportTime;
+      setReportTemplate(appState.reportTemplate);
+      refreshAll();
+    });
+  </script>
+</body>
+</html>
