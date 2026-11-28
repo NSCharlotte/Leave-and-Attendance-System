@@ -166,7 +166,7 @@
               </div>
             </div>
 
-            <!-- 筆刷狀態選擇器（筆刷模式開啟時顯示，附帶刪除公差按鈕） -->
+            <!-- 筆刷狀態選擇器 -->
             <div id="brushSelectorBox" class="hidden pt-2 border-t border-slate-100 space-y-2">
               <div class="flex items-center justify-between flex-wrap gap-1">
                 <span class="text-xs font-semibold text-indigo-700">👇 點選要套用的公差／假別後點擊人員（點「✕」可刪除公差）：</span>
@@ -231,14 +231,20 @@
             <div class="flex items-start justify-between gap-2">
               <div>
                 <h2 class="text-base font-bold text-slate-900">各班回報訊息批量解析</h2>
-                <p class="text-xs text-slate-500 mt-0.5">直接從 LINE 複製 1～15 班回報貼在下方（可一次貼上多班），系統會自動辨識「X員＋公差名稱（人名）」並更新狀態。</p>
+                <p class="text-xs text-slate-500 mt-0.5">直接貼上各班回報文字即可，不限「X員」或括號格式，系統會以名冊人名為核心並就近比對公差名稱。</p>
               </div>
               <button onclick="fillSampleText()" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg shrink-0">
                 填入範例測試
               </button>
             </div>
 
-            <textarea id="batchInputText" rows="9" class="w-full p-3.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-800 leading-relaxed" placeholder="請貼上各班回報內容，例如：&#10;1班&#10;應到9員&#10;1員打內務（陳詠琪）&#10;1員內務陪檢 （朱國源）&#10;1員衛哨補休（許傑程）&#10;實到6員&#10;&#10;2班&#10;2員公假（戴佾訓、蔣立人）"></textarea>
+            <div class="relative">
+              <textarea id="batchInputText" rows="10" oninput="clearActiveLineHighlight()" class="w-full p-3.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-800 leading-relaxed" placeholder="請貼上各班回報內容，例如：&#10;4員社團練習：蕭楚軒，林曜慶，張天成，江驊庭&#10;員比賽：戴佾訓&#10;2員大美：林紋菁、田怡華&#10;1陪檢（林建佑）&#10;員公假（陳昀澤）"></textarea>
+              <div id="activeLineBanner" class="hidden mt-1.5 px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-900 flex items-center justify-between gap-2">
+                <span id="activeLineText" class="font-semibold truncate"></span>
+                <button onclick="clearActiveLineHighlight()" class="text-amber-700 hover:text-amber-950 font-bold shrink-0">取消定位</button>
+              </div>
+            </div>
 
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2">
@@ -248,7 +254,7 @@
                 </label>
               </div>
               <div class="flex items-center gap-2">
-                <button onclick="document.getElementById('batchInputText').value=''" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl">
+                <button onclick="clearBatchInputAndResult()" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl">
                   清空輸入框
                 </button>
                 <button onclick="parseBatchText()" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm flex items-center gap-1.5">
@@ -258,8 +264,8 @@
               </div>
             </div>
 
-            <!-- 解析結果回饋區 -->
-            <div id="parseResultBox" class="hidden rounded-xl p-3.5 border text-xs space-y-2"></div>
+            <!-- 解析結果與搜尋定位區 -->
+            <div id="parseResultBox" class="hidden rounded-xl p-3.5 border text-xs space-y-3"></div>
           </div>
         </section>
 
@@ -466,7 +472,7 @@
       { id: 'sq_07',      zone: 'Z2', name: '建制7班',    members: ['羅欽瑋', '潘得銘', '黃昭融', '葉政庭', '尤于綸', '譚博謙', '朱子雋', '游家杰'] },
       { id: 'sq_08',      zone: 'Z2', name: '建制8班',    members: ['蔡宜玹', '楊仲凱', '吳倫威', '林建佑', '柳雅翰', '陳佳㝝', '陳冠良', '黃威捷', '彭于宸', '梁天馨'] },
       { id: 'sq_09',      zone: 'Z2', name: '建制9班',    members: ['梁浩瑋', '江驊庭', '林昆憲', '吳宥慶', '郭昶邑', '李駿諵', '張天成', '林曜慶', '蕭楚軒'] },
-      { id: 'sq_10',      zone: 'Z2', name: '建制10班',   members: ['黃唯蓁', '詹世譁', '許一晨', '林穎', '曹勝文', '許志鵬', '陳孫紹傑', '邱宇婕', '張瀞蔆'] },
+      { id: 'sq_10',      zone: 'Z2', name: '建制10班',   members: ['黃唯蓁', '詹世謙', '許一晨', '林穎', '曹勝文', '許志鵬', '陳孫紹傑', '邱宇婕', '張瀞蔆'] },
       { id: 'z3_leader',  zone: 'Z3', name: '三區實習區隊長', members: ['温梧淮'] },
       { id: 'sq_11',      zone: 'Z3', name: '建制11班',   members: ['李沛萱', '黃逸軒', '陳昀澤', '杜權恩', '楊翔竣', '汪柏先', '崔詠豪', '黃馨'] },
       { id: 'sq_12',      zone: 'Z3', name: '建制12班',   members: ['常秉言', '陳勝利', '黎力嘉', '高亮宇', '高海峻', '王昱翔', '蔣榮蒼', '陳芯媛', '張馨予', '陳奕嫻'] },
@@ -520,6 +526,11 @@
     let modalTargetPerson = null;
     let pendingConfirmCallback = null;
 
+    // 批量解析搜尋與定位狀態
+    let lastParseData = null; // { updatedItems: [{ name, duty, lineIndex, lineText }], unmatchedItems: [{ token, lineIndex, lineText }], totalMatches }
+    let parseSearchQuery = '';
+    let parseOnlyUnmatched = false;
+
     // =========================================================================
     // 3. 初始化與持久化儲存
     // =========================================================================
@@ -544,7 +555,6 @@
           if (parsed.reportTemplate) appState.reportTemplate = parsed.reportTemplate;
           if (parsed.reportDate) appState.reportDate = parsed.reportDate;
           if (parsed.reportTime) {
-            // 若舊資料仍存有舊預設值 '0740時'，自動更新為 '早點名'
             appState.reportTime = parsed.reportTime === '0740時' ? '早點名' : parsed.reportTime;
           }
         }
@@ -552,22 +562,18 @@
         console.error('讀取儲存資料失敗:', e);
       }
 
-      // 確保「實到」永遠在清單第一位
       if (!appState.statuses.includes('實到')) {
         appState.statuses.unshift('實到');
       }
 
-      // 確保預設筆刷狀態仍存在於清單內
       if (!appState.statuses.includes(activeBrushStatus)) {
         activeBrushStatus = appState.statuses.find(s => s !== '實到') || '實到';
       }
 
-      // 預設今日日期
       if (!appState.reportDate) {
         appState.reportDate = getFormattedToday();
       }
 
-      // 確保所有名冊內人員都有預設狀態
       appState.units.forEach(u => {
         u.members.forEach(name => {
           if (!appState.personStatus[name] || !appState.statuses.includes(appState.personStatus[name])) {
@@ -610,7 +616,6 @@
           pillActive: 'bg-amber-600 text-white border-amber-600'
         };
       }
-      // 衛哨補休或其他自訂公差
       return {
         btnBg: 'bg-indigo-50 hover:bg-indigo-100 border-indigo-300 text-indigo-950',
         tagBg: 'bg-indigo-600 text-white',
@@ -656,10 +661,8 @@
       let html = '';
 
       appState.units.forEach(unit => {
-        // 區隊篩選
         if (currentZoneFilter !== 'ALL' && unit.zone !== currentZoneFilter) return;
 
-        // 姓名搜尋過濾
         const filteredMembers = keyword
           ? unit.members.filter(m => m.includes(keyword))
           : unit.members;
@@ -673,7 +676,6 @@
 
         html += `
           <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-            <!-- 單位標題列 -->
             <div onclick="toggleUnitCollapse('${unit.id}')" class="px-4 py-2.5 bg-slate-50 hover:bg-slate-100/80 border-b border-slate-200/80 flex items-center justify-between cursor-pointer select-none">
               <div class="flex items-center gap-2">
                 <svg class="w-4 h-4 text-slate-400 transition-transform ${isCollapsed ? '-rotate-90' : ''}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -688,7 +690,6 @@
               </div>
             </div>
 
-            <!-- 人員按鈕網格 -->
             <div class="${isCollapsed ? 'hidden' : 'p-3 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2'}">
               ${filteredMembers.map(name => {
                 const st = appState.personStatus[name] || '實到';
@@ -718,9 +719,7 @@
     function updateStatisticsAndReport() {
       let totalMembers = 0;
       let presentMembers = 0;
-
-      // 依單位與班別順序收集各公差人員名單
-      const statusGroups = {}; // { '打內務': ['陳詠琪', ...], ... }
+      const statusGroups = {};
 
       appState.units.forEach(unit => {
         unit.members.forEach(name => {
@@ -737,16 +736,13 @@
 
       const absentMembers = totalMembers - presentMembers;
 
-      // 更新頂部儀表板數字
       document.getElementById('statTotal').textContent = totalMembers;
       document.getElementById('statPresent').textContent = presentMembers;
       document.getElementById('statAbsent').textContent = absentMembers;
 
-      // 更新右側分佈摘要小卡
       const summaryBox = document.getElementById('statusSummaryChips');
       let chipsHtml = `<span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-800">實到：${presentMembers} 員</span>`;
 
-      // 依照 appState.statuses 的分組順序顯示有人的公差
       const activeStatusKeys = Object.keys(statusGroups);
       const orderedStatuses = [
         ...appState.statuses.filter(s => s !== '實到' && statusGroups[s]),
@@ -762,13 +758,11 @@
       });
       summaryBox.innerHTML = chipsHtml;
 
-      // 產出 LINE 回報文案
       const dateStr = (appState.reportDate || getFormattedToday()).trim();
       const timeStr = (appState.reportTime || '').trim();
       let reportText = '';
 
       if (appState.reportTemplate === 'duty') {
-        // 模板 1：差勤人數統計
         const headerTime = timeStr ? ` ${timeStr}` : '';
         reportText += `報告區隊長，以下為 ${dateStr}${headerTime} 差勤人數統計：\n\n`;
         reportText += `應到 ${totalMembers} 員\n`;
@@ -788,15 +782,23 @@
         reportText += `實到 ${presentMembers} 員\n\n`;
         reportText += `請區隊長核示，謝謝區隊長。`;
       } else {
-        // 模板 2：休假人數回報（休假優先排在第一項，其餘差事接續）
-        reportText += `報告區隊長，以下為 ${dateStr} 一中隊休假人數\n\n`;
-        reportText += `應到 ${totalMembers} 員\n\n`;
+        // 休假人數回報：
+        // 1. 休假即為實到人數（例如休假 107 員則實到為 107 員）
+        // 2. 合計差事為其餘公差（非休假人員）總和
+        const leaveCount = statusGroups['休假'] ? statusGroups['休假'].length : 0;
+        let otherDutyCount = 0;
 
         const leaveOrdered = [];
         if (statusGroups['休假']) leaveOrdered.push('休假');
         orderedStatuses.forEach(st => {
-          if (st !== '休假') leaveOrdered.push(st);
+          if (st !== '休假') {
+            leaveOrdered.push(st);
+            otherDutyCount += statusGroups[st].length;
+          }
         });
+
+        reportText += `報告區隊長，以下為 ${dateStr} 一中隊休假人數\n\n`;
+        reportText += `應到 ${totalMembers} 員\n\n`;
 
         if (leaveOrdered.length > 0) {
           const blocks = leaveOrdered.map(st => {
@@ -806,8 +808,8 @@
           reportText += blocks.join('\n\n') + '\n\n';
         }
 
-        reportText += `合計差事：${absentMembers} 員\n`;
-        reportText += `實到：${presentMembers} 員\n\n`;
+        reportText += `合計差事：${otherDutyCount} 員\n`;
+        reportText += `實到：${leaveCount} 員\n\n`;
         reportText += `請區隊長核示，謝謝區隊長。`;
       }
 
@@ -933,7 +935,6 @@
       showToast(`已新增「${val}」並套用`);
     }
 
-    // 刪除公差邏輯（不可刪除「實到」；若仍有人員使用則自動改回「實到」）
     function requestDeleteStatus(statusName) {
       if (statusName === '實到') {
         showToast('「實到」為預設基準狀態，不可刪除');
@@ -1105,26 +1106,79 @@
     }
 
     // =========================================================================
-    // 8. 文字批量解析引擎
+    // 8. 文字批量解析引擎 + 搜尋與定位功能
     // =========================================================================
     function fillSampleText() {
       document.getElementById('batchInputText').value =
-`1班
-應到9員
-1員打內務（陳詠琪）
-1員內務陪檢 （朱國源）
-1員衛哨補休（許傑程）
-實到6員
+`4員社團練習：蕭楚軒，林曜慶，張天成，江驊庭
+員比賽：戴佾訓
+2員大美：林紋菁、田怡華
+1員燒委：林承甫
+1員籃球校隊 曹勝文
+2員大美 邱宇婕 張瀞蔆
+1陪檢（林建佑）
+2員大美公差 杜志鑫 胡嘉芸
+3員社團練習 林祥宜 梁品渝 徐敏宗
+1員校外比賽 賴昱嘉
+員籃球隊 潘得銘
+1員懇親預演 尤于綸
+1員社團預演 羅欽瑋
+員公假（陳昀澤）`;
+      clearActiveLineHighlight();
+    }
 
-2班
-應到9員
-2員公假（戴佾訓、蔣立人）
-實到7員
+    function clearBatchInputAndResult() {
+      document.getElementById('batchInputText').value = '';
+      lastParseData = null;
+      parseSearchQuery = '';
+      parseOnlyUnmatched = false;
+      clearActiveLineHighlight();
+      const box = document.getElementById('parseResultBox');
+      box.classList.add('hidden');
+      box.innerHTML = '';
+    }
 
-14班
-應到15員
-3員餐勤（楊人龍、蘇沛蓁、李璇）
-實到12員`;
+    function normalizeDutyLabel(rawDuty) {
+      let duty = (rawDuty || '')
+        .replace(/[：:()（）【】\[\]「」『』]/g, '')
+        .replace(/^\d+\s*員?/, '')
+        .replace(/^員(?=[一-龥A-Za-z])/, '')
+        .replace(/公差$/, '')
+        .trim();
+
+      if (duty === '陪檢') return '內務陪檢';
+      return duty;
+    }
+
+    function extractDutyFromLine(line, matchedNames) {
+      const knownCandidates = [
+        ...appState.statuses.filter(s => s !== '實到'),
+        '陪檢', '比賽', '校外比賽', '社團練習', '社團預演', '懇親預演', '大美', '大美公差', '燒委', '籃球校隊', '籃球隊'
+      ];
+      const uniqueKnown = [...new Set(knownCandidates)].sort((a, b) => b.length - a.length);
+
+      for (const kw of uniqueKnown) {
+        if (line.includes(kw)) {
+          return normalizeDutyLabel(kw);
+        }
+      }
+
+      let stripped = line;
+      matchedNames.forEach(n => {
+        stripped = stripped.split(n).join(' ');
+      });
+      stripped = stripped
+        .replace(/第?\d+\s*班/g, ' ')
+        .replace(/(應到|實到|差勤合計|合計差事)\s*\d*\s*員?/g, ' ')
+        .replace(/[：:、，,\s/／()（）【】\[\]]+/g, ' ')
+        .trim();
+
+      if (!stripped) return null;
+
+      const segments = stripped.split(/\s+/).filter(seg => seg && !/^\d+\s*員?$/.test(seg) && !/^\d+$/.test(seg));
+      if (segments.length === 0) return null;
+
+      return normalizeDutyLabel(segments[0]);
     }
 
     function parseBatchText() {
@@ -1140,67 +1194,352 @@
         });
       }
 
-      // 建立名冊快速查找 Set
+      const allRosterNames = [];
       const validMemberSet = new Set();
-      appState.units.forEach(u => u.members.forEach(m => validMemberSet.add(m)));
+      appState.units.forEach(u => {
+        u.members.forEach(m => {
+          validMemberSet.add(m);
+          allRosterNames.push(m);
+        });
+      });
+      allRosterNames.sort((a, b) => b.length - a.length);
 
-      // 正則表達式：匹配「數字 + 員 + 公差名稱 + (人名列表)」
-      // 支援全形括號（）與半形括號()，以及空白
-      const itemRegex = /(\d+)\s*員\s*([^\d\s（()）\n\r:：]+)\s*[（(]([^）)]+)[）)]/g;
-
-      let match;
-      let updatedRecords = [];
-      let unmatchedNames = [];
+      const lines = rawText.split(/\r?\n/);
+      const updatedItems = [];
+      const unmatchedItems = [];
+      const seenUnmatchedKey = new Set();
       let matchCount = 0;
 
-      while ((match = itemRegex.exec(rawText)) !== null) {
-        const dutyName = match[2].trim();
-        const namesRaw = match[3].trim();
+      const ignoreTokens = new Set([
+        '應到', '實到', '差勤', '合計', '差事', '公假', '休假', '事假', '病假',
+        '打內務', '內務', '陪檢', '餐勤', '巡水電', '懇親', '衛哨', '補休', '大美', '燒委'
+      ]);
 
-        // 排除誤抓「應到X員」或「實到X員」
-        if (dutyName === '應到' || dutyName === '實到' || dutyName === '差勤合計' || dutyName === '合計差事') {
-          continue;
+      const dutyCandidates = [...new Set([
+        ...appState.statuses.filter(s => s !== '實到'),
+        '陪檢', '比賽', '校外比賽', '社團練習', '社團預演', '懇親預演', '大美', '大美公差', '燒委', '籃球校隊', '籃球隊'
+      ])].sort((a, b) => b.length - a.length);
+
+      lines.forEach((rawLine, idx) => {
+        const line = rawLine.trim();
+        if (!line) return;
+        if (/^(第?\d+\s*班|應到\s*\d+\s*員?|實到\s*\d+\s*員?|差勤合計\s*\d+\s*員?|合計差事\s*\d+\s*員?)$/.test(line)) {
+          return;
         }
 
-        // 若公差名稱不在清單內，自動加入
-        ensureStatusExists(dutyName);
-
-        // 拆解括號內的人名（支援頓號、逗號、全形逗號、空格、斜線）
-        const names = namesRaw.split(/[、，,\s/／]+/).map(n => n.trim()).filter(Boolean);
-
-        names.forEach(personName => {
-          if (validMemberSet.has(personName)) {
-            appState.personStatus[personName] = dutyName;
-            updatedRecords.push(`${personName} → ${dutyName}`);
-            matchCount++;
-          } else {
-            unmatchedNames.push(`${personName}（${dutyName}）`);
+        const foundInLine = [];
+        allRosterNames.forEach(name => {
+          let fIdx = line.indexOf(name);
+          while (fIdx !== -1) {
+            const overlaps = foundInLine.some(item =>
+              (fIdx >= item.start && fIdx < item.end) || (fIdx + name.length > item.start && fIdx + name.length <= item.end)
+            );
+            if (!overlaps) {
+              foundInLine.push({ name, start: fIdx, end: fIdx + name.length });
+            }
+            fIdx = line.indexOf(name, fIdx + name.length);
           }
         });
-      }
 
+        foundInLine.sort((a, b) => a.start - b.start);
+
+        const dutyMatches = [];
+        dutyCandidates.forEach(kw => {
+          let dIdx = line.indexOf(kw);
+          while (dIdx !== -1) {
+            const overlapsDuty = dutyMatches.some(dm =>
+              (dIdx >= dm.start && dIdx < dm.end) || (dIdx + kw.length > dm.start && dIdx + kw.length <= dm.end)
+            );
+            if (!overlapsDuty) {
+              dutyMatches.push({ duty: normalizeDutyLabel(kw), start: dIdx, end: dIdx + kw.length });
+            }
+            dIdx = line.indexOf(kw, dIdx + kw.length);
+          }
+        });
+
+        if (foundInLine.length > 0) {
+          if (dutyMatches.length > 1) {
+            foundInLine.forEach(personItem => {
+              const pCenter = (personItem.start + personItem.end) / 2;
+              let bestDuty = dutyMatches[0].duty;
+              let bestDist = Infinity;
+
+              dutyMatches.forEach(dm => {
+                const dCenter = (dm.start + dm.end) / 2;
+                const dist = Math.abs(pCenter - dCenter) - (dm.end <= personItem.start ? 4 : 0);
+                if (dist < bestDist) {
+                  bestDist = dist;
+                  bestDuty = dm.duty;
+                }
+              });
+
+              if (bestDuty) {
+                ensureStatusExists(bestDuty);
+                appState.personStatus[personItem.name] = bestDuty;
+                updatedItems.push({
+                  name: personItem.name,
+                  duty: bestDuty,
+                  lineIndex: idx,
+                  lineText: line
+                });
+                matchCount++;
+              }
+            });
+          } else {
+            const dutyName = extractDutyFromLine(line, foundInLine.map(f => f.name));
+            if (dutyName) {
+              ensureStatusExists(dutyName);
+              foundInLine.forEach(personItem => {
+                appState.personStatus[personItem.name] = dutyName;
+                updatedItems.push({
+                  name: personItem.name,
+                  duty: dutyName,
+                  lineIndex: idx,
+                  lineText: line
+                });
+                matchCount++;
+              });
+            }
+          }
+        }
+
+        const chineseChunks = line.match(/[\u4e00-\u9fa5]{2,4}/g) || [];
+        chineseChunks.forEach(chunk => {
+          if (validMemberSet.has(chunk)) return;
+          if (ignoreTokens.has(chunk)) return;
+          if (appState.statuses.includes(chunk)) return;
+          if (dutyCandidates.some(dc => chunk.includes(dc) || dc.includes(chunk))) return;
+          if (/(練習|預演|比賽|校隊|球隊|公差|內務|陪檢|補休|休假|公假|事假|病假)$/.test(chunk)) return;
+          if (chunk.length === 3) {
+            const dedupKey = `${idx}:${chunk}`;
+            if (!seenUnmatchedKey.has(dedupKey)) {
+              seenUnmatchedKey.add(dedupKey);
+              unmatchedItems.push({
+                token: chunk,
+                lineIndex: idx,
+                lineText: line
+              });
+            }
+          }
+        });
+      });
+
+      lastParseData = {
+        updatedItems,
+        unmatchedItems,
+        totalMatches: matchCount
+      };
+      parseSearchQuery = '';
+      parseOnlyUnmatched = false;
+
+      renderParseResultPanel();
+      refreshAll();
+      showToast(`✅ 成功解析並更新 ${matchCount} 員狀態`);
+    }
+
+    function renderParseResultPanel() {
       const resultBox = document.getElementById('parseResultBox');
-      resultBox.classList.remove('hidden');
-
-      if (matchCount === 0 && unmatchedNames.length === 0) {
-        resultBox.className = 'rounded-xl p-3.5 border border-rose-200 bg-rose-50 text-rose-800 text-xs space-y-1';
-        resultBox.innerHTML = `<div class="font-bold">⚠️ 未辨識到符合格式的差勤項目</div><div>請確認文字中包含如「1員打內務（陳詠琪）」的格式。</div>`;
+      if (!lastParseData) {
+        resultBox.classList.add('hidden');
         return;
       }
 
-      let html = `<div class="font-bold text-emerald-800">✅ 解析完成！共成功更新 ${matchCount} 筆人員狀態：</div>`;
-      if (updatedRecords.length > 0) {
-        html += `<div class="text-slate-700 leading-relaxed">${updatedRecords.map(r => escapeHtml(r)).join('、')}</div>`;
-      }
-      if (unmatchedNames.length > 0) {
-        html += `<div class="pt-1.5 mt-1.5 border-t border-amber-200 text-amber-800 font-semibold">⚠️ 以下姓名未在建制名冊中找到（請檢查是否有錯別字）：${unmatchedNames.map(u => escapeHtml(u)).join('、')}</div>`;
+      resultBox.classList.remove('hidden');
+
+      if (lastParseData.totalMatches === 0 && lastParseData.unmatchedItems.length === 0) {
+        resultBox.className = 'rounded-xl p-3.5 border border-rose-200 bg-rose-50 text-rose-800 text-xs space-y-1';
+        resultBox.innerHTML = `<div class="font-bold">⚠️ 未辨識到符合的公差與人名</div><div>請確認文字中包含建制名冊內的人名與公差名稱（例如「4員社團練習：蕭楚軒，林曜慶」或「1陪檢（林建佑）」）。</div>`;
+        return;
       }
 
-      resultBox.className = 'rounded-xl p-3.5 border border-emerald-200 bg-emerald-50/70 text-xs space-y-1';
+      const q = parseSearchQuery.trim().toLowerCase();
+
+      const filteredUnmatched = lastParseData.unmatchedItems.filter(item => {
+        if (!q) return true;
+        return (
+          item.token.toLowerCase().includes(q) ||
+          item.lineText.toLowerCase().includes(q) ||
+          String(item.lineIndex + 1).includes(q)
+        );
+      });
+
+      const filteredUpdated = parseOnlyUnmatched
+        ? []
+        : lastParseData.updatedItems.filter(item => {
+            if (!q) return true;
+            return (
+              item.name.toLowerCase().includes(q) ||
+              item.duty.toLowerCase().includes(q) ||
+              item.lineText.toLowerCase().includes(q) ||
+              String(item.lineIndex + 1).includes(q)
+            );
+          });
+
+      resultBox.className = 'rounded-xl p-3.5 border border-emerald-200 bg-emerald-50/70 text-xs space-y-3';
+
+      let html = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="font-bold text-emerald-900">
+            ✅ 解析完成：共更新 ${lastParseData.totalMatches} 筆
+            ${lastParseData.unmatchedItems.length > 0 ? `<span class="ml-1 text-amber-800">／ 需確認 ${lastParseData.unmatchedItems.length} 筆</span>` : ''}
+          </div>
+          <div class="text-[11px] text-slate-500">點擊項目可跳轉至原文行號</div>
+        </div>
+
+        <!-- 搜尋與篩選列 -->
+        <div class="flex flex-wrap items-center gap-2 bg-white p-2 rounded-xl border border-emerald-200/80">
+          <div class="relative flex-1 min-w-[160px]">
+            <input type="text" id="parseSearchInput" value="${escapeHtml(parseSearchQuery)}" oninput="handleParseSearchInput(this.value)"
+              placeholder="🔍 搜尋人名、公差、行號或原文..."
+              class="w-full pl-3 pr-7 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            ${parseSearchQuery ? `<button onclick="clearParseSearch()" title="清除搜尋" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 font-bold">✕</button>` : ''}
+          </div>
+          ${lastParseData.unmatchedItems.length > 0 ? `
+            <button onclick="toggleParseOnlyUnmatched()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition ${parseOnlyUnmatched ? 'bg-amber-600 text-white border-amber-600' : 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'}">
+              ${parseOnlyUnmatched ? '✓ 只看需確認中' : '只看未比對／需確認'}
+            </button>
+          ` : ''}
+        </div>
+      `;
+
+      // 未比對到名冊區塊（優先顯示，方便人工確認）
+      if (filteredUnmatched.length > 0) {
+        html += `
+          <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 space-y-1.5">
+            <div class="font-bold text-amber-900 flex items-center justify-between">
+              <span>⚠️ 未比對到名冊（請人工確認是否為錯別字或非本中隊人員）</span>
+              <span class="text-[11px] font-semibold">${filteredUnmatched.length} 筆</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${filteredUnmatched.map(item => `
+                <button onclick="jumpToInputLine(${item.lineIndex}, '${escapeHtml(item.token)}')"
+                  title="第 ${item.lineIndex + 1} 行：${escapeHtml(item.lineText)}"
+                  class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 font-semibold text-left transition shadow-2xs">
+                  <span class="text-[10px] text-amber-700 mr-1">L${item.lineIndex + 1}</span>
+                  <span>${highlightKeyword(item.token, parseSearchQuery)}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      // 已更新人員區塊
+      if (!parseOnlyUnmatched) {
+        html += `
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-slate-700 font-semibold">
+              <span>已更新人員明細</span>
+              <span class="text-[11px] text-slate-500">顯示 ${filteredUpdated.length} / ${lastParseData.updatedItems.length} 筆</span>
+            </div>
+            ${filteredUpdated.length > 0 ? `
+              <div class="max-h-48 overflow-y-auto pr-1 flex flex-wrap gap-1.5">
+                ${filteredUpdated.map(item => {
+                  const label = `${item.name} → ${item.duty}`;
+                  return `
+                    <button onclick="jumpToInputLine(${item.lineIndex}, '${escapeHtml(item.name)}')"
+                      title="第 ${item.lineIndex + 1} 行：${escapeHtml(item.lineText)}"
+                      class="px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-100 text-slate-800 border border-slate-200 hover:border-emerald-300 transition shadow-2xs">
+                      <span class="text-[10px] text-slate-400 mr-1">L${item.lineIndex + 1}</span>
+                      <span>${highlightKeyword(label, parseSearchQuery)}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            ` : `
+              <div class="py-3 text-center text-slate-500 bg-white rounded-xl border border-slate-200">
+                找不到符合「${escapeHtml(parseSearchQuery)}」的解析紀錄
+              </div>
+            `}
+          </div>
+        `;
+      }
+
       resultBox.innerHTML = html;
 
-      refreshAll();
-      showToast(`✅ 成功解析並更新 ${matchCount} 員狀態`);
+      // 保持搜尋框焦點與游標位置
+      if (q) {
+        const inputEl = document.getElementById('parseSearchInput');
+        if (inputEl) {
+          inputEl.focus();
+          const len = inputEl.value.length;
+          inputEl.setSelectionRange(len, len);
+        }
+      }
+    }
+
+    function handleParseSearchInput(val) {
+      parseSearchQuery = val;
+      renderParseResultPanel();
+    }
+
+    function clearParseSearch() {
+      parseSearchQuery = '';
+      renderParseResultPanel();
+    }
+
+    function toggleParseOnlyUnmatched() {
+      parseOnlyUnmatched = !parseOnlyUnmatched;
+      renderParseResultPanel();
+    }
+
+    function jumpToInputLine(lineIndex, focusToken) {
+      const ta = document.getElementById('batchInputText');
+      if (!ta) return;
+
+      const lines = ta.value.split(/\r?\n/);
+      if (lineIndex < 0 || lineIndex >= lines.length) return;
+
+      let startPos = 0;
+      for (let i = 0; i < lineIndex; i++) {
+        startPos += lines[i].length + 1;
+      }
+      const lineText = lines[lineIndex];
+      const endPos = startPos + lineText.length;
+
+      let selStart = startPos;
+      let selEnd = endPos;
+      if (focusToken) {
+        const tokIdx = lineText.indexOf(focusToken);
+        if (tokIdx !== -1) {
+          selStart = startPos + tokIdx;
+          selEnd = selStart + focusToken.length;
+        }
+      }
+
+      ta.focus();
+      ta.setSelectionRange(selStart, selEnd);
+
+      // 估算捲動位置
+      const computedStyle = window.getComputedStyle(ta);
+      const lineHeight = parseFloat(computedStyle.lineHeight) || 22;
+      ta.scrollTop = Math.max(0, (lineIndex - 2) * lineHeight);
+
+      const banner = document.getElementById('activeLineBanner');
+      const bannerText = document.getElementById('activeLineText');
+      if (banner && bannerText) {
+        banner.classList.remove('hidden');
+        bannerText.textContent = `已定位至第 ${lineIndex + 1} 行：${lineText}`;
+      }
+      showToast(`已定位至第 ${lineIndex + 1} 行`);
+    }
+
+    function clearActiveLineHighlight() {
+      const banner = document.getElementById('activeLineBanner');
+      if (banner) banner.classList.add('hidden');
+    }
+
+    function highlightKeyword(text, keyword) {
+      const safeText = escapeHtml(text);
+      const cleanKw = (keyword || '').trim();
+      if (!cleanKw) return safeText;
+      const escapedKw = escapeRegex(cleanKw);
+      const regex = new RegExp(`(${escapedKw})`, 'gi');
+      return safeText.replace(regex, `<mark class="bg-amber-200 text-slate-950 px-0.5 rounded">$1</mark>`);
+    }
+
+    function escapeRegex(str) {
+      return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     }
 
     // =========================================================================
@@ -1233,7 +1572,6 @@
       });
 
       appState.units = newUnits;
-      // 補齊新成員預設狀態
       appState.units.forEach(u => {
         u.members.forEach(name => {
           if (!appState.personStatus[name]) {
