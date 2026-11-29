@@ -231,7 +231,7 @@
             <div class="flex items-start justify-between gap-2">
               <div>
                 <h2 class="text-base font-bold text-slate-900">各班回報訊息批量解析</h2>
-                <p class="text-xs text-slate-500 mt-0.5">直接貼上各班回報文字即可，不限「X員」或括號格式，系統會以名冊人名為核心並就近比對公差名稱。</p>
+                <p class="text-xs text-slate-500 mt-0.5">直接貼上各班回報文字即可，不限「X員」或括號格式，系統會以名冊人名為核心並就近比對公差名稱（打內務/內務/內務檢查、陪檢/內務陪檢皆已自動歸併）。</p>
               </div>
               <button onclick="fillSampleText()" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg shrink-0">
                 填入範例測試
@@ -314,7 +314,7 @@
               <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
               <h2 class="text-sm font-bold tracking-wide">LINE 回報文案即時預覽</h2>
             </div>
-            <span id="previewBadge" class="text-[11px] bg-slate-700 px-2 py-0.5 rounded-md text-slate-300">自動同步</span>
+            <span id="previewBadge" class="text-[11px] bg-slate-700 px-2 py-0.5 rounded-md text-slate-300">公差依人數由多到少</span>
           </div>
 
           <div class="p-4 space-y-3.5">
@@ -465,7 +465,7 @@
       { id: 'sq_01',      zone: 'Z1', name: '建制1班',    members: ['陳詠琪', '許傑程', '朱國源', '李誠瑋', '許禮鈞', '廖一錡', '廖予嫣', '藍沉芹', '劉芳妤'] },
       { id: 'sq_02',      zone: 'Z1', name: '建制2班',    members: ['戴佾訓', '蔣立人', '李宗諭', '李承陽', '陳育倫', '林承甫', '連瑞祥', '田怡華', '林紋菁'] },
       { id: 'sq_03',      zone: 'Z1', name: '建制3班',    members: ['許怡婷', '吳紘睿', '陳宇唐', '陳信瑋', '湯士緯', '詹揚正', '黃聖雅', '黃亭儀', '嚴可涵'] },
-      { id: 'sq_04',      zone: 'Z1', name: '建制4班',    members: ['陳昱熙', '李臆全', '湯淞棋', '林家宇', '邱文謙', '徐旭東', '高峻傑', '莊俐鈴', '蔡郁潔'] },
+      { id: 'sq_04',      zone: 'Z1', name: '建制4班',    members: ['陳昱熙', '李臆全', '湯淞琪', '林家宇', '邱文謙', '徐旭東', '高峻傑', '莊俐鈴', '蔡郁潔'] },
       { id: 'sq_05',      zone: 'Z1', name: '建制5班',    members: ['鍾迪軒', '黃喬偉', '王科穎', '沈起安', '呂紹鳴', '王彥', '盧姿瑜', '羅國瑜'] },
       { id: 'z2_leader',  zone: 'Z2', name: '二區實習區隊長', members: ['趙百睿'] },
       { id: 'sq_06',      zone: 'Z2', name: '建制6班',    members: ['陳文正', '歐智賢', '蔣豐懋', '林士鎰', '張爾鑠', '陳德修', '鄭宇謙', '李懿純', '黃秋燕'] },
@@ -475,15 +475,15 @@
       { id: 'sq_10',      zone: 'Z2', name: '建制10班',   members: ['黃唯蓁', '詹世謙', '許一晨', '林穎', '曹勝文', '許志鵬', '陳孫紹傑', '邱宇婕', '張瀞蔆'] },
       { id: 'z3_leader',  zone: 'Z3', name: '三區實習區隊長', members: ['温梧淮'] },
       { id: 'sq_11',      zone: 'Z3', name: '建制11班',   members: ['李沛萱', '黃逸軒', '陳昀澤', '杜權恩', '楊翔竣', '汪柏先', '崔詠豪', '黃馨'] },
-      { id: 'sq_12',      zone: 'Z3', name: '建制12班',   members: ['韋秉言', '陳勝利', '黎力嘉', '高亮宇', '高海峻', '王昱翔', '蔣榮蒼', '陳芯媛', '張馨予', '陳奕嫻'] },
+      { id: 'sq_12',      zone: 'Z3', name: '建制12班',   members: ['常秉言', '陳勝利', '黎力嘉', '高亮宇', '高海峻', '王昱翔', '蔣榮蒼', '陳芯媛', '張馨予', '陳奕嫻'] },
       { id: 'sq_13',      zone: 'Z3', name: '建制13班',   members: ['徐敏宗', '賴昱嘉', '杜志鑫', '鄭而凱', '林宏昇', '楊于霆', '林祥宜', '胡嘉芸', '梁品渝'] },
-      { id: 'sq_14',      zone: 'Z3', name: '建制14班',   members: ['楊肥龍', '蘇沛蓁', '李璇', '鄭宇任', '陳冠彰', '陳以禎', '林柔君', '黃詩芸', '楊峻淞', '賴智巧', '孟繁宇', '溫珮汝', '朱靜茹', '施嘉峻', '邱鈺茹'] },
+      { id: 'sq_14',      zone: 'Z3', name: '建制14班',   members: ['楊人龍', '蘇沛蓁', '李璇', '鄭宇任', '陳冠彰', '陳以禎', '林柔君', '黃詩芸', '楊峻淞', '賴智巧', '孟繁宇', '溫珮汝', '朱靜茹', '施嘉峻', '邱鈺茹'] },
       { id: 'sq_15',      zone: 'Z3', name: '建制15班',   members: ['林慧貞', '許雅鈴', '黃佳勻', '郭峻廷', '劉佳瑩', '許瑜珊', '潘姿怡', '曾紫楹', '簡雅偵', '楊羚莉', '賴建宏', '張哲誌', '謝承恩', '張紹芃', '洪唸芩', '蔡言濬'] }
     ];
 
     // 相似公差／假別分組並排：
     // 1. 正常在隊：實到
-    // 2. 內務相關：打內務、內務陪檢
+    // 2. 內務相關：打內務（含「內務」、「內務檢查」）、內務陪檢（含「陪檢」）
     // 3. 一般勤務與補休：餐勤、巡水電、懇親公差、衛哨補休
     // 4. 各類假別：公假、休假、事假、病假
     const DEFAULT_STATUSES = [
@@ -492,7 +492,7 @@
       '內務陪檢',
       '餐勤',
       '巡水電',
-      '公差',
+      '懇親公差',
       '衛哨補休',
       '公假',
       '休假',
@@ -504,6 +504,34 @@
     const LONG_TERM_STATUSES = ['公假', '休假', '事假', '病假'];
 
     const STORAGE_KEY = 'squadron_1_6_attendance_v1';
+
+    // =========================================================================
+    // 公差別名歸併規則：
+    // - 「打內務」、「內務」、「內務檢查」視為同一公差 → 歸併為「打內務」
+    // - 「陪檢」、「內務陪檢」視為同一公差 → 歸併為「內務陪檢」
+    // =========================================================================
+    function canonicalizeStatusName(rawName) {
+      let s = (rawName || '').trim();
+      if (!s) return '';
+      if (s === '打內務' || s === '內務' || s === '內務檢查') {
+        return '打內務';
+      }
+      if (s === '陪檢' || s === '內務陪檢') {
+        return '內務陪檢';
+      }
+      return s;
+    }
+
+    function mergeStatusList(list) {
+      const result = [];
+      (list || []).forEach(item => {
+        const canon = canonicalizeStatusName(item);
+        if (canon && !result.includes(canon)) {
+          result.push(canon);
+        }
+      });
+      return result;
+    }
 
     // =========================================================================
     // 2. 應用程式狀態 (State)
@@ -527,7 +555,7 @@
     let pendingConfirmCallback = null;
 
     // 批量解析搜尋與定位狀態
-    let lastParseData = null; // { updatedItems: [{ name, duty, lineIndex, lineText }], unmatchedItems: [{ token, lineIndex, lineText }], totalMatches }
+    let lastParseData = null;
     let parseSearchQuery = '';
     let parseOnlyUnmatched = false;
 
@@ -549,8 +577,16 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed.units && Array.isArray(parsed.units)) appState.units = parsed.units;
-          if (parsed.statuses && Array.isArray(parsed.statuses)) appState.statuses = parsed.statuses;
-          if (parsed.personStatus && typeof parsed.personStatus === 'object') appState.personStatus = parsed.personStatus;
+          if (parsed.statuses && Array.isArray(parsed.statuses)) {
+            appState.statuses = mergeStatusList(parsed.statuses);
+          }
+          if (parsed.personStatus && typeof parsed.personStatus === 'object') {
+            const normalizedMap = {};
+            Object.keys(parsed.personStatus).forEach(name => {
+              normalizedMap[name] = canonicalizeStatusName(parsed.personStatus[name]) || '實到';
+            });
+            appState.personStatus = normalizedMap;
+          }
           if (parsed.collapsedUnits && typeof parsed.collapsedUnits === 'object') appState.collapsedUnits = parsed.collapsedUnits;
           if (parsed.reportTemplate) appState.reportTemplate = parsed.reportTemplate;
           if (parsed.reportDate) appState.reportDate = parsed.reportDate;
@@ -566,6 +602,7 @@
         appState.statuses.unshift('實到');
       }
 
+      activeBrushStatus = canonicalizeStatusName(activeBrushStatus);
       if (!appState.statuses.includes(activeBrushStatus)) {
         activeBrushStatus = appState.statuses.find(s => s !== '實到') || '實到';
       }
@@ -576,8 +613,11 @@
 
       appState.units.forEach(u => {
         u.members.forEach(name => {
-          if (!appState.personStatus[name] || !appState.statuses.includes(appState.personStatus[name])) {
+          const st = canonicalizeStatusName(appState.personStatus[name]);
+          if (!st || !appState.statuses.includes(st)) {
             appState.personStatus[name] = '實到';
+          } else {
+            appState.personStatus[name] = st;
           }
         });
       });
@@ -595,21 +635,22 @@
     // 4. 狀態樣式配色輔助函式
     // =========================================================================
     function getStatusBadgeStyle(status) {
-      if (status === '實到') {
+      const canon = canonicalizeStatusName(status);
+      if (canon === '實到') {
         return {
           btnBg: 'bg-emerald-50 hover:bg-emerald-100 border-emerald-300 text-emerald-950',
           tagBg: 'bg-emerald-600 text-white',
           pillActive: 'bg-emerald-600 text-white border-emerald-600'
         };
       }
-      if (['休假', '公假', '事假', '病假'].includes(status)) {
+      if (['休假', '公假', '事假', '病假'].includes(canon)) {
         return {
           btnBg: 'bg-rose-50 hover:bg-rose-100 border-rose-300 text-rose-950',
           tagBg: 'bg-rose-600 text-white',
           pillActive: 'bg-rose-600 text-white border-rose-600'
         };
       }
-      if (['打內務', '內務陪檢', '餐勤', '巡水電', '懇親公差'].includes(status)) {
+      if (['打內務', '內務陪檢', '餐勤', '巡水電', '懇親公差'].includes(canon)) {
         return {
           btnBg: 'bg-amber-50 hover:bg-amber-100 border-amber-300 text-amber-950',
           tagBg: 'bg-amber-600 text-white',
@@ -670,7 +711,7 @@
         if (keyword && filteredMembers.length === 0) return;
 
         const totalCount = unit.members.length;
-        const presentCount = unit.members.filter(m => (appState.personStatus[m] || '實到') === '實到').length;
+        const presentCount = unit.members.filter(m => (canonicalizeStatusName(appState.personStatus[m]) || '實到') === '實到').length;
         const absentCount = totalCount - presentCount;
         const isCollapsed = !!appState.collapsedUnits[unit.id] && !keyword;
 
@@ -692,7 +733,7 @@
 
             <div class="${isCollapsed ? 'hidden' : 'p-3 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2'}">
               ${filteredMembers.map(name => {
-                const st = appState.personStatus[name] || '實到';
+                const st = canonicalizeStatusName(appState.personStatus[name]) || '實到';
                 const style = getStatusBadgeStyle(st);
                 return `
                   <button onclick="handlePersonClick('${escapeHtml(name)}', '${escapeHtml(unit.name)}')"
@@ -724,7 +765,7 @@
       appState.units.forEach(unit => {
         unit.members.forEach(name => {
           totalMembers++;
-          const st = appState.personStatus[name] || '實到';
+          const st = canonicalizeStatusName(appState.personStatus[name]) || '實到';
           if (st === '實到') {
             presentMembers++;
           } else {
@@ -740,16 +781,23 @@
       document.getElementById('statPresent').textContent = presentMembers;
       document.getElementById('statAbsent').textContent = absentMembers;
 
+      const baseOrder = [
+        ...appState.statuses.filter(s => s !== '實到' && statusGroups[s]),
+        ...Object.keys(statusGroups).filter(s => !appState.statuses.includes(s))
+      ];
+
+      // 依人數由多到少排序（人數相同時保留原本清單順序）
+      const sortedByCountDesc = [...baseOrder].sort((a, b) => {
+        const countA = statusGroups[a] ? statusGroups[a].length : 0;
+        const countB = statusGroups[b] ? statusGroups[b].length : 0;
+        if (countB !== countA) return countB - countA;
+        return baseOrder.indexOf(a) - baseOrder.indexOf(b);
+      });
+
       const summaryBox = document.getElementById('statusSummaryChips');
       let chipsHtml = `<span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-800">實到：${presentMembers} 員</span>`;
 
-      const activeStatusKeys = Object.keys(statusGroups);
-      const orderedStatuses = [
-        ...appState.statuses.filter(s => s !== '實到' && statusGroups[s]),
-        ...activeStatusKeys.filter(s => !appState.statuses.includes(s))
-      ];
-
-      orderedStatuses.forEach(st => {
+      sortedByCountDesc.forEach(st => {
         const list = statusGroups[st];
         if (list && list.length > 0) {
           const style = getStatusBadgeStyle(st);
@@ -767,9 +815,9 @@
         reportText += `報告區隊長，以下為 ${dateStr}${headerTime} 差勤人數統計：\n\n`;
         reportText += `應到 ${totalMembers} 員\n`;
 
-        if (orderedStatuses.length > 0) {
+        if (sortedByCountDesc.length > 0) {
           reportText += `除\n`;
-          const blocks = orderedStatuses.map(st => {
+          const blocks = sortedByCountDesc.map(st => {
             const names = statusGroups[st];
             return `${names.length} 員${st}（${names.join('、')}）`;
           });
@@ -785,17 +833,18 @@
         // 休假人數回報：
         // 1. 休假即為實到人數（例如休假 107 員則實到為 107 員）
         // 2. 合計差事為其餘公差（非休假人員）總和
+        // 3. 公差／假別依人數由多到少排列（休假優先列於最前，其餘依人數由多到少）
         const leaveCount = statusGroups['休假'] ? statusGroups['休假'].length : 0;
         let otherDutyCount = 0;
 
+        const otherStatusesSorted = sortedByCountDesc.filter(st => st !== '休假');
+        otherStatusesSorted.forEach(st => {
+          otherDutyCount += statusGroups[st].length;
+        });
+
         const leaveOrdered = [];
         if (statusGroups['休假']) leaveOrdered.push('休假');
-        orderedStatuses.forEach(st => {
-          if (st !== '休假') {
-            leaveOrdered.push(st);
-            otherDutyCount += statusGroups[st].length;
-          }
-        });
+        leaveOrdered.push(...otherStatusesSorted);
 
         reportText += `報告區隊長，以下為 ${dateStr} 一中隊休假人數\n\n`;
         reportText += `應到 ${totalMembers} 員\n\n`;
@@ -821,7 +870,7 @@
     // =========================================================================
     function handlePersonClick(name, unitName) {
       if (interactionMode === 'brush') {
-        appState.personStatus[name] = activeBrushStatus;
+        appState.personStatus[name] = canonicalizeStatusName(activeBrushStatus);
         refreshAll();
         showToast(`已將 ${name} 設為「${activeBrushStatus}」`);
       } else {
@@ -847,7 +896,7 @@
     }
 
     function selectBrushStatus(status) {
-      activeBrushStatus = status;
+      activeBrushStatus = canonicalizeStatusName(status);
       renderBrushPills();
     }
 
@@ -862,7 +911,7 @@
 
     function renderPersonModalGrid() {
       if (!modalTargetPerson) return;
-      const currentSt = appState.personStatus[modalTargetPerson] || '實到';
+      const currentSt = canonicalizeStatusName(appState.personStatus[modalTargetPerson]) || '實到';
       const grid = document.getElementById('modalStatusGrid');
 
       grid.innerHTML = appState.statuses.map(st => {
@@ -892,13 +941,13 @@
 
     function applyStatusToModalPerson(status) {
       if (!modalTargetPerson) return;
-      appState.personStatus[modalTargetPerson] = status;
+      appState.personStatus[modalTargetPerson] = canonicalizeStatusName(status);
       closePersonModal();
       refreshAll();
     }
 
     function ensureStatusExists(statusName) {
-      const clean = statusName.trim();
+      const clean = canonicalizeStatusName(statusName);
       if (!clean) return null;
       if (!appState.statuses.includes(clean)) {
         appState.statuses.push(clean);
@@ -917,7 +966,7 @@
       activeBrushStatus = val;
       setInteractionMode('brush');
       refreshAll();
-      showToast(`已新增公差「${val}」並切換為筆刷模式`);
+      showToast(`已套用公差「${val}」並切換為筆刷模式`);
     }
 
     function addAndApplyStatusInModal() {
@@ -932,42 +981,44 @@
       }
       closePersonModal();
       refreshAll();
-      showToast(`已新增「${val}」並套用`);
+      showToast(`已套用「${val}」`);
     }
 
     function requestDeleteStatus(statusName) {
-      if (statusName === '實到') {
+      const canon = canonicalizeStatusName(statusName);
+      if (canon === '實到') {
         showToast('「實到」為預設基準狀態，不可刪除');
         return;
       }
       const affectedMembers = Object.keys(appState.personStatus).filter(
-        name => appState.personStatus[name] === statusName
+        name => canonicalizeStatusName(appState.personStatus[name]) === canon
       );
 
       if (affectedMembers.length > 0) {
         openConfirmModal(
-          `確定刪除公差「${statusName}」？`,
+          `確定刪除公差「${canon}」？`,
           `目前仍有 ${affectedMembers.length} 員（${affectedMembers.slice(0, 5).join('、')}${affectedMembers.length > 5 ? ' 等' : ''}）使用此狀態，刪除後將自動將這些人員恢復為「實到」。`,
-          () => executeDeleteStatus(statusName)
+          () => executeDeleteStatus(canon)
         );
       } else {
-        executeDeleteStatus(statusName);
+        executeDeleteStatus(canon);
       }
     }
 
     function executeDeleteStatus(statusName) {
-      if (statusName === '實到') return;
-      appState.statuses = appState.statuses.filter(s => s !== statusName);
+      const canon = canonicalizeStatusName(statusName);
+      if (canon === '實到') return;
+      appState.statuses = appState.statuses.filter(s => s !== canon);
 
       let resetCount = 0;
       Object.keys(appState.personStatus).forEach(name => {
-        if (appState.personStatus[name] === statusName) {
+        if (canonicalizeStatusName(appState.personStatus[name]) === canon) {
           appState.personStatus[name] = '實到';
           resetCount++;
         }
       });
 
-      if (activeBrushStatus === statusName) {
+      if (activeBrushStatus === canon) {
         activeBrushStatus = appState.statuses.find(s => s !== '實到') || '實到';
       }
 
@@ -976,9 +1027,9 @@
         renderPersonModalGrid();
       }
       if (resetCount > 0) {
-        showToast(`🗑️ 已刪除「${statusName}」，並將 ${resetCount} 員改回「實到」`);
+        showToast(`🗑️ 已刪除「${canon}」，並將 ${resetCount} 員改回「實到」`);
       } else {
-        showToast(`🗑️ 已刪除公差「${statusName}」`);
+        showToast(`🗑️ 已刪除公差「${canon}」`);
       }
     }
 
@@ -996,7 +1047,7 @@
       if (!listEl) return;
 
       listEl.innerHTML = appState.statuses.map(st => {
-        const count = Object.values(appState.personStatus).filter(v => v === st).length;
+        const count = Object.values(appState.personStatus).filter(v => canonicalizeStatusName(v) === st).length;
         const style = getStatusBadgeStyle(st);
         const isProtected = st === '實到';
         return `
@@ -1021,8 +1072,11 @@
         () => {
           appState.statuses = [...DEFAULT_STATUSES];
           Object.keys(appState.personStatus).forEach(name => {
-            if (!appState.statuses.includes(appState.personStatus[name])) {
+            const st = canonicalizeStatusName(appState.personStatus[name]);
+            if (!appState.statuses.includes(st)) {
               appState.personStatus[name] = '實到';
+            } else {
+              appState.personStatus[name] = st;
             }
           });
           if (!appState.statuses.includes(activeBrushStatus)) {
@@ -1093,7 +1147,7 @@
           '系統將保留狀態為「公假、休假、事假、病假」的人員，其餘當日勤務（打內務、內務陪檢、餐勤、巡水電、懇親公差、衛哨補休及自訂勤務）將全數恢復為「實到」。',
           () => {
             Object.keys(appState.personStatus).forEach(name => {
-              const st = appState.personStatus[name];
+              const st = canonicalizeStatusName(appState.personStatus[name]);
               if (!LONG_TERM_STATUSES.includes(st)) {
                 appState.personStatus[name] = '實到';
               }
@@ -1106,7 +1160,7 @@
     }
 
     // =========================================================================
-    // 8. 文字批量解析引擎 + 搜尋與定位功能
+    // 8. 文字批量解析引擎 + 公差歸併 + 搜尋與定位功能
     // =========================================================================
     function fillSampleText() {
       document.getElementById('batchInputText').value =
@@ -1146,16 +1200,21 @@
         .replace(/公差$/, '')
         .trim();
 
-      if (duty === '陪檢') return '內務陪檢';
-      return duty;
+      return canonicalizeStatusName(duty);
+    }
+
+    function getAllDutyKeywords() {
+      return [...new Set([
+        ...appState.statuses.filter(s => s !== '實到'),
+        '打內務', '內務檢查', '內務',
+        '內務陪檢', '陪檢',
+        '比賽', '校外比賽', '社團練習', '社團預演', '懇親預演',
+        '大美', '大美公差', '燒委', '籃球校隊', '籃球隊'
+      ])].sort((a, b) => b.length - a.length);
     }
 
     function extractDutyFromLine(line, matchedNames) {
-      const knownCandidates = [
-        ...appState.statuses.filter(s => s !== '實到'),
-        '陪檢', '比賽', '校外比賽', '社團練習', '社團預演', '懇親預演', '大美', '大美公差', '燒委', '籃球校隊', '籃球隊'
-      ];
-      const uniqueKnown = [...new Set(knownCandidates)].sort((a, b) => b.length - a.length);
+      const uniqueKnown = getAllDutyKeywords();
 
       for (const kw of uniqueKnown) {
         if (line.includes(kw)) {
@@ -1212,13 +1271,10 @@
 
       const ignoreTokens = new Set([
         '應到', '實到', '差勤', '合計', '差事', '公假', '休假', '事假', '病假',
-        '打內務', '內務', '陪檢', '餐勤', '巡水電', '懇親', '衛哨', '補休', '大美', '燒委'
+        '打內務', '內務', '內務檢查', '陪檢', '內務陪檢', '餐勤', '巡水電', '懇親', '衛哨', '補休', '大美', '燒委'
       ]);
 
-      const dutyCandidates = [...new Set([
-        ...appState.statuses.filter(s => s !== '實到'),
-        '陪檢', '比賽', '校外比賽', '社團練習', '社團預演', '懇親預演', '大美', '大美公差', '燒委', '籃球校隊', '籃球隊'
-      ])].sort((a, b) => b.length - a.length);
+      const dutyCandidates = getAllDutyKeywords();
 
       lines.forEach((rawLine, idx) => {
         const line = rawLine.trim();
@@ -1274,11 +1330,11 @@
               });
 
               if (bestDuty) {
-                ensureStatusExists(bestDuty);
-                appState.personStatus[personItem.name] = bestDuty;
+                const canonDuty = ensureStatusExists(bestDuty);
+                appState.personStatus[personItem.name] = canonDuty;
                 updatedItems.push({
                   name: personItem.name,
-                  duty: bestDuty,
+                  duty: canonDuty,
                   lineIndex: idx,
                   lineText: line
                 });
@@ -1288,12 +1344,12 @@
           } else {
             const dutyName = extractDutyFromLine(line, foundInLine.map(f => f.name));
             if (dutyName) {
-              ensureStatusExists(dutyName);
+              const canonDuty = ensureStatusExists(dutyName);
               foundInLine.forEach(personItem => {
-                appState.personStatus[personItem.name] = dutyName;
+                appState.personStatus[personItem.name] = canonDuty;
                 updatedItems.push({
                   name: personItem.name,
-                  duty: dutyName,
+                  duty: canonDuty,
                   lineIndex: idx,
                   lineText: line
                 });
@@ -1309,7 +1365,7 @@
           if (ignoreTokens.has(chunk)) return;
           if (appState.statuses.includes(chunk)) return;
           if (dutyCandidates.some(dc => chunk.includes(dc) || dc.includes(chunk))) return;
-          if (/(練習|預演|比賽|校隊|球隊|公差|內務|陪檢|補休|休假|公假|事假|病假)$/.test(chunk)) return;
+          if (/(練習|預演|比賽|校隊|球隊|公差|內務|檢查|陪檢|補休|休假|公假|事假|病假)$/.test(chunk)) return;
           if (chunk.length === 3) {
             const dedupKey = `${idx}:${chunk}`;
             if (!seenUnmatchedKey.has(dedupKey)) {
@@ -1402,7 +1458,6 @@
         </div>
       `;
 
-      // 未比對到名冊區塊（優先顯示，方便人工確認）
       if (filteredUnmatched.length > 0) {
         html += `
           <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 space-y-1.5">
@@ -1424,7 +1479,6 @@
         `;
       }
 
-      // 已更新人員區塊
       if (!parseOnlyUnmatched) {
         html += `
           <div class="space-y-1.5">
@@ -1457,7 +1511,6 @@
 
       resultBox.innerHTML = html;
 
-      // 保持搜尋框焦點與游標位置
       if (q) {
         const inputEl = document.getElementById('parseSearchInput');
         if (inputEl) {
@@ -1510,7 +1563,6 @@
       ta.focus();
       ta.setSelectionRange(selStart, selEnd);
 
-      // 估算捲動位置
       const computedStyle = window.getComputedStyle(ta);
       const lineHeight = parseFloat(computedStyle.lineHeight) || 22;
       ta.scrollTop = Math.max(0, (lineIndex - 2) * lineHeight);
@@ -1632,7 +1684,7 @@
           if (imported.units && Array.isArray(imported.units)) {
             appState.units = imported.units;
             if (imported.statuses && Array.isArray(imported.statuses)) {
-              appState.statuses = imported.statuses;
+              appState.statuses = mergeStatusList(imported.statuses);
               if (!appState.statuses.includes('實到')) {
                 appState.statuses.unshift('實到');
               }
