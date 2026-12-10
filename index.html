@@ -71,7 +71,7 @@
             </div>
             <div>
               <h1 class="text-base sm:text-lg font-bold tracking-wide leading-tight">差勤統計系統</h1>
-              <p class="text-xs text-slate-400">中隊部・幕僚・一區(1-5班)・二區(6-10班)・三區(11-15班)</p>
+              <p class="text-xs text-slate-400">中隊部・幕僚・一區(1-5班)・二區(6-9班)・三區(10-14班)</p>
             </div>
           </div>
           <!-- 手機版快速跳轉預覽按鈕 -->
@@ -180,11 +180,11 @@
             <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
               <!-- 區隊篩選器 -->
               <div class="flex flex-wrap items-center gap-1" id="zoneFilterGroup">
-                <button onclick="setZoneFilter('ALL')" data-zone="ALL" class="zone-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-white">全部 (159)</button>
+                <button onclick="setZoneFilter('ALL')" data-zone="ALL" class="zone-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-white">全部 (<span id="zoneAllCount">159</span>)</button>
                 <button onclick="setZoneFilter('HQ')" data-zone="HQ" class="zone-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">中隊部/幕僚</button>
                 <button onclick="setZoneFilter('Z1')" data-zone="Z1" class="zone-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">一區(1-5)</button>
-                <button onclick="setZoneFilter('Z2')" data-zone="Z2" class="zone-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">二區(6-10)</button>
-                <button onclick="setZoneFilter('Z3')" data-zone="Z3" class="zone-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">三區(11-15)</button>
+                <button onclick="setZoneFilter('Z2')" data-zone="Z2" class="zone-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">二區(6-9)</button>
+                <button onclick="setZoneFilter('Z3')" data-zone="Z3" class="zone-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">三區(10-14)</button>
               </div>
 
               <!-- 新增／管理公差 -->
@@ -286,7 +286,7 @@
                 </button>
                 <input type="file" id="importJsonFile" accept=".json" class="hidden" onchange="handleImportJSON(event)" />
                 <button onclick="confirmResetRoster()" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold rounded-lg">
-                  恢復預設 159 人名冊
+                  恢復預設名冊
                 </button>
               </div>
             </div>
@@ -456,8 +456,11 @@
 
   <script>
     // =========================================================================
-    // 1. 預設資料定義（嚴格依照單位與班別順序排列，共 159 員）
+    // 1. 預設資料定義（已套用最新名冊異動：刪除黃唯蓁/張博鈞/朱靜茹/黃語嫣，
+    //    新增彭毓婷至7班，詹世譁等5人至9班，陳孫紹傑等3人至8班，三區改為10-14班）
     // =========================================================================
+    const REMOVED_MEMBERS = ['黃唯蓁', '張博鈞', '朱靜茹', '黃語嫣'];
+
     const DEFAULT_UNITS = [
       { id: 'hq_command', zone: 'HQ', name: '實習中隊部', members: ['林柏宇', '林瑞堂', '蘇鈺茗'] },
       { id: 'hq_staff',   zone: 'HQ', name: '幕僚',       members: ['郭庭佑', '許瑜容', '蘇俊嘉', '吳宗祐', '蔡峻輔', '陽雲皓'] },
@@ -469,16 +472,15 @@
       { id: 'sq_05',      zone: 'Z1', name: '建制5班',    members: ['鍾迪軒', '黃喬偉', '王科穎', '沈起安', '呂紹鳴', '王彥', '盧姿瑜', '羅國瑜'] },
       { id: 'z2_leader',  zone: 'Z2', name: '二區實習區隊長', members: ['趙百睿'] },
       { id: 'sq_06',      zone: 'Z2', name: '建制6班',    members: ['陳文正', '歐智賢', '蔣豐懋', '林士鎰', '張爾鑠', '陳德修', '鄭宇謙', '李懿純', '黃秋燕'] },
-      { id: 'sq_07',      zone: 'Z2', name: '建制7班',    members: ['羅欽瑋', '潘得銘', '黃昭融', '葉政庭', '尤于綸', '譚博謙', '朱子雋', '游家杰'] },
-      { id: 'sq_08',      zone: 'Z2', name: '建制8班',    members: ['蔡宜玹', '楊仲凱', '吳倫威', '林建佑', '柳雅翰', '陳佳㝝', '陳冠良', '黃威捷', '彭于宸', '梁天馨'] },
-      { id: 'sq_09',      zone: 'Z2', name: '建制9班',    members: ['梁浩瑋', '江驊庭', '林昆憲', '吳宥慶', '郭昶邑', '李駿諵', '張天成', '林曜慶', '蕭楚軒'] },
-      { id: 'sq_10',      zone: 'Z2', name: '建制10班',   members: ['黃唯蓁', '詹世謙', '許一晨', '林穎', '曹勝文', '許志鵬', '陳孫紹傑', '邱宇婕', '張瀞蔆'] },
+      { id: 'sq_07',      zone: 'Z2', name: '建制7班',    members: ['羅欽瑋', '潘得銘', '黃昭融', '葉政庭', '尤于綸', '譚博謙', '朱子雋', '游家杰', '彭毓婷'] },
+      { id: 'sq_08',      zone: 'Z2', name: '建制8班',    members: ['蔡宜玹', '楊仲凱', '吳倫威', '林建佑', '柳雅翰', '陳佳㝝', '陳冠良', '黃威捷', '彭于宸', '梁天馨', '陳孫紹傑', '邱宇婕', '張瀞蔆'] },
+      { id: 'sq_09',      zone: 'Z2', name: '建制9班',    members: ['梁浩瑋', '江驊庭', '林昆憲', '吳宥慶', '郭昶邑', '李駿諵', '張天成', '林曜慶', '蕭楚軒', '詹世譁', '許一晨', '林穎', '曹勝文', '許志鵬'] },
       { id: 'z3_leader',  zone: 'Z3', name: '三區實習區隊長', members: ['温梧淮'] },
-      { id: 'sq_11',      zone: 'Z3', name: '建制11班',   members: ['李沛萱', '黃逸軒', '陳昀澤', '杜權恩', '楊翔竣', '汪柏先', '崔詠豪', '黃馨'] },
-      { id: 'sq_12',      zone: 'Z3', name: '建制12班',   members: ['常秉言', '陳勝利', '黎力嘉', '高亮宇', '高海峻', '王昱翔', '蔣榮蒼', '陳芯媛', '張馨予', '陳奕嫻'] },
-      { id: 'sq_13',      zone: 'Z3', name: '建制13班',   members: ['徐敏宗', '賴昱嘉', '杜志鑫', '鄭而凱', '林宏昇', '楊于霆', '林祥宜', '胡嘉芸', '梁品渝'] },
-      { id: 'sq_14',      zone: 'Z3', name: '建制14班',   members: ['楊人龍', '蘇沛蓁', '李璇', '鄭宇任', '陳冠彰', '陳以禎', '林柔君', '黃詩芸', '楊峻淞', '賴智巧', '孟繁宇', '溫珮汝', '朱靜茹', '施嘉峻', '邱鈺茹'] },
-      { id: 'sq_15',      zone: 'Z3', name: '建制15班',   members: ['林慧貞', '許雅鈴', '黃佳勻', '郭峻廷', '劉佳瑩', '許瑜珊', '潘姿怡', '曾紫楹', '簡雅偵', '楊羚莉', '賴建宏', '張哲誌', '謝承恩', '張紹芃', '洪唸芩', '蔡言濬'] }
+      { id: 'sq_10',      zone: 'Z3', name: '建制10班',   members: ['李沛萱', '黃逸軒', '陳昀澤', '杜權恩', '楊翔竣', '汪柏先', '崔詠豪', '黃馨'] },
+      { id: 'sq_11',      zone: 'Z3', name: '建制11班',   members: ['常秉言', '陳勝利', '黎力嘉', '高亮宇', '高海峻', '王昱翔', '蔣榮蒼', '陳芯媛', '張馨予', '陳奕嫻'] },
+      { id: 'sq_12',      zone: 'Z3', name: '建制12班',   members: ['徐敏宗', '賴昱嘉', '杜志鑫', '鄭而凱', '林宏昇', '楊于霆', '林祥宜', '胡嘉芸', '梁品渝'] },
+      { id: 'sq_13',      zone: 'Z3', name: '建制13班',   members: ['楊人龍', '蘇沛蓁', '李璇', '鄭宇任', '陳冠彰', '陳以禎', '林柔君', '黃詩芸', '楊峻淞', '賴智巧', '孟繁宇', '溫珮汝', '施嘉峻', '邱鈺茹'] },
+      { id: 'sq_14',      zone: 'Z3', name: '建制14班',   members: ['林慧貞', '許雅鈴', '黃佳勻', '郭峻廷', '劉佳瑩', '許瑜珊', '潘姿怡', '曾紫楹', '簡雅偵', '楊羚莉', '賴建宏', '張哲誌', '謝承恩', '張紹芃', '洪唸芩', '蔡言濬'] }
     ];
 
     // 相似公差／假別分組並排：
@@ -503,7 +505,7 @@
     // 長期假別（保留長期假別重置時，這些狀態會被保留）
     const LONG_TERM_STATUSES = ['公假', '休假', '事假', '病假'];
 
-    const STORAGE_KEY = 'squadron_1_6_attendance_v1';
+    const STORAGE_KEY = 'squadron_1_6_attendance_v2';
 
     // =========================================================================
     // 公差別名歸併規則：
@@ -571,19 +573,32 @@
       return `${month}/${day} (${w})`;
     }
 
+    function sanitizeUnits(units) {
+      const removedSet = new Set(REMOVED_MEMBERS);
+      return (units || []).map(u => ({
+        ...u,
+        members: (u.members || []).filter(name => !removedSet.has(name))
+      }));
+    }
+
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('squadron_1_6_attendance_v1');
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed.units && Array.isArray(parsed.units)) appState.units = parsed.units;
+          if (parsed.units && Array.isArray(parsed.units)) {
+            appState.units = sanitizeUnits(parsed.units);
+          }
           if (parsed.statuses && Array.isArray(parsed.statuses)) {
             appState.statuses = mergeStatusList(parsed.statuses);
           }
           if (parsed.personStatus && typeof parsed.personStatus === 'object') {
+            const removedSet = new Set(REMOVED_MEMBERS);
             const normalizedMap = {};
             Object.keys(parsed.personStatus).forEach(name => {
-              normalizedMap[name] = canonicalizeStatusName(parsed.personStatus[name]) || '實到';
+              if (!removedSet.has(name)) {
+                normalizedMap[name] = canonicalizeStatusName(parsed.personStatus[name]) || '實到';
+              }
             });
             appState.personStatus = normalizedMap;
           }
@@ -780,6 +795,8 @@
       document.getElementById('statTotal').textContent = totalMembers;
       document.getElementById('statPresent').textContent = presentMembers;
       document.getElementById('statAbsent').textContent = absentMembers;
+      const zoneAllEl = document.getElementById('zoneAllCount');
+      if (zoneAllEl) zoneAllEl.textContent = totalMembers;
 
       const baseOrder = [
         ...appState.statuses.filter(s => s !== '實到' && statusGroups[s]),
@@ -1115,10 +1132,11 @@
     // 7. 時段重置控制
     // =========================================================================
     function confirmResetAction(type) {
+      const totalNow = appState.units.reduce((sum, u) => sum + u.members.length, 0);
       if (type === 'allPresent') {
         openConfirmModal(
           '確定將全員設為「實到」？',
-          '這將會把全體 159 員（包含公假、休假等）的狀態全部恢復為「實到」。',
+          `這將會把全體 ${totalNow} 員（包含公假、休假等）的狀態全部恢復為「實到」。`,
           () => {
             Object.keys(appState.personStatus).forEach(name => {
               appState.personStatus[name] = '實到';
@@ -1130,7 +1148,7 @@
       } else if (type === 'allLeave') {
         openConfirmModal(
           '確定將全員設為「休假」？',
-          '這將會把全體 159 員的狀態全部設為「休假」（方便您接著微調留守、公假或事假人員），並自動切換為休假回報模板。',
+          `這將會把全體 ${totalNow} 員的狀態全部設為「休假」（方便您接著微調留守、公假或事假人員），並自動切換為休假回報模板。`,
           () => {
             ensureStatusExists('休假');
             Object.keys(appState.personStatus).forEach(name => {
@@ -1613,12 +1631,13 @@
     function saveRosterEdits() {
       const textareas = document.querySelectorAll('.roster-unit-textarea');
       const newUnits = JSON.parse(JSON.stringify(appState.units));
+      const removedSet = new Set(REMOVED_MEMBERS);
 
       textareas.forEach(ta => {
         const uid = ta.dataset.unitId;
         const unit = newUnits.find(u => u.id === uid);
         if (unit) {
-          const names = ta.value.split(/[、，,\s\n\r]+/).map(n => n.trim()).filter(Boolean);
+          const names = ta.value.split(/[、，,\s\n\r]+/).map(n => n.trim()).filter(n => n && !removedSet.has(n));
           unit.members = names;
         }
       });
@@ -1638,19 +1657,25 @@
     }
 
     function confirmResetRoster() {
+      const defaultTotal = DEFAULT_UNITS.reduce((sum, u) => sum + u.members.length, 0);
       openConfirmModal(
-        '恢復預設 159 人名冊？',
-        '這將會把所有單位與 1～15 班人員名單恢復為初始設定的 159 人名冊。',
+        `恢復預設 ${defaultTotal} 人名冊？`,
+        `這將會把所有單位與建制班人員名單恢復為最新預設名冊（共 ${defaultTotal} 人）。`,
         () => {
           appState.units = JSON.parse(JSON.stringify(DEFAULT_UNITS));
+          const activeNames = new Set();
           appState.units.forEach(u => {
             u.members.forEach(name => {
+              activeNames.add(name);
               if (!appState.personStatus[name]) appState.personStatus[name] = '實到';
             });
           });
+          Object.keys(appState.personStatus).forEach(n => {
+            if (!activeNames.has(n)) delete appState.personStatus[n];
+          });
           renderRosterEditor();
           refreshAll();
-          showToast('✅ 已恢復預設 159 人名冊');
+          showToast(`✅ 已恢復預設 ${defaultTotal} 人名冊`);
         }
       );
     }
@@ -1682,18 +1707,22 @@
         try {
           const imported = JSON.parse(e.target.result);
           if (imported.units && Array.isArray(imported.units)) {
-            appState.units = imported.units;
+            appState.units = sanitizeUnits(imported.units);
             if (imported.statuses && Array.isArray(imported.statuses)) {
               appState.statuses = mergeStatusList(imported.statuses);
               if (!appState.statuses.includes('實到')) {
                 appState.statuses.unshift('實到');
               }
             }
+            const removedSet = new Set(REMOVED_MEMBERS);
             appState.units.forEach(u => {
               u.members.forEach(name => {
-                if (!appState.personStatus[name]) appState.personStatus[name] = '實到';
+                if (!removedSet.has(name) && !appState.personStatus[name]) {
+                  appState.personStatus[name] = '實到';
+                }
               });
             });
+            removedSet.forEach(n => delete appState.personStatus[n]);
             renderRosterEditor();
             refreshAll();
             showToast('✅ 成功匯入名冊備份');
