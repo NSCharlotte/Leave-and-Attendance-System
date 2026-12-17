@@ -70,7 +70,10 @@
               統
             </div>
             <div>
-              <h1 class="text-base sm:text-lg font-bold tracking-wide leading-tight">差勤統計系統</h1>
+              <div class="flex items-center gap-2">
+                <h1 class="text-base sm:text-lg font-bold tracking-wide leading-tight">差勤統計系統</h1>
+                <span id="headerActiveSlotBadge" class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">早點名</span>
+              </div>
               <p class="text-xs text-slate-400">中隊部・幕僚・一區(1-5班)・二區(6-9班)・三區(10-14班)</p>
             </div>
           </div>
@@ -107,6 +110,26 @@
       <!-- 左側：主要操作區 (佔 7 欄) -->
       <div class="lg:col-span-7 space-y-4">
 
+        <!-- 時段獨立切換列（各時段的差勤、文字解析輸入與解析結果完全分開） -->
+        <div class="bg-white rounded-2xl p-3 sm:p-3.5 shadow-sm border border-slate-200 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">差勤與解析時段：</span>
+              <span class="text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md font-semibold">各時段資料獨立保存</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <input type="text" id="newSlotNameInput" placeholder="新增時段（如：午點名）" class="w-32 sm:w-40 px-2.5 py-1 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-800" onkeypress="if(event.key==='Enter') addTimeSlot()" />
+              <button onclick="addTimeSlot()" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-lg whitespace-nowrap">
+                + 新增時段
+              </button>
+            </div>
+          </div>
+
+          <div id="timeSlotTabsBar" class="flex flex-wrap items-center gap-1.5">
+            <!-- 由 JS 動態渲染時段分頁按鈕 -->
+          </div>
+        </div>
+
         <!-- 功能分頁切換列 -->
         <div class="bg-white p-1.5 rounded-2xl shadow-sm border border-slate-200 grid grid-cols-3 gap-1.5">
           <button id="tabBtnClick" onclick="switchTab('click')" class="tab-btn py-2.5 px-2 sm:px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 bg-slate-900 text-white shadow-sm">
@@ -129,7 +152,7 @@
           <!-- 全域狀態一鍵切換列 -->
           <div class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
             <div class="flex items-center gap-1.5">
-              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">全域快速設定：</span>
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">全域快速設定（<span id="clickSlotLabel" class="text-slate-800">早點名</span>）：</span>
             </div>
             <div class="grid grid-cols-3 gap-2 w-full sm:w-auto">
               <button onclick="confirmResetAction('allPresent')" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-xs font-bold rounded-xl shadow-sm transition text-center">
@@ -205,13 +228,16 @@
             <!-- 由 JS 動態渲染 -->
           </div>
 
-          <!-- 時段重置控制列 -->
+          <!-- 時段重置與複製控制列 -->
           <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
             <div>
-              <h3 class="text-sm font-bold text-slate-800">時段切換與狀態重置</h3>
-              <p class="text-xs text-slate-500">換下一個時段時，可保留長期假別（公假、休假、事假、病假）僅重置當日勤務，或一鍵切換全員狀態。</p>
+              <h3 class="text-sm font-bold text-slate-800">時段切換與狀態重置（目前：<span id="resetSlotLabel" class="text-emerald-700">早點名</span>）</h3>
+              <p class="text-xs text-slate-500">僅影響目前選取的時段；可保留長期假別（公假、休假、事假、病假）重置當日勤務，或從其他時段帶入差勤。</p>
             </div>
             <div class="flex flex-wrap gap-2 shrink-0">
+              <button onclick="openCopyFromSlotModal()" class="flex-1 sm:flex-none px-3.5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-sm transition">
+                從其他時段複製差勤
+              </button>
               <button onclick="confirmResetAction('keepLongTerm')" class="flex-1 sm:flex-none px-3.5 py-2.5 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-xl shadow-sm transition">
                 保留長期假別（重置當日勤務）
               </button>
@@ -230,8 +256,11 @@
           <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-4">
             <div class="flex items-start justify-between gap-2">
               <div>
-                <h2 class="text-base font-bold text-slate-900">各班回報訊息批量解析</h2>
-                <p class="text-xs text-slate-500 mt-0.5">直接貼上各班回報文字即可，不限「X員」或括號格式，系統會以名冊人名為核心並就近比對公差名稱（打內務/內務/內務檢查、陪檢/內務陪檢皆已自動歸併）。</p>
+                <div class="flex items-center gap-2">
+                  <h2 class="text-base font-bold text-slate-900">各班回報訊息批量解析</h2>
+                  <span id="parseSlotBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">早點名專屬</span>
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5">此處輸入的文字與解析結果僅更新「<span id="parseSlotDesc" class="font-semibold text-slate-700">早點名</span>」，切換至「晚點名」時不會覆蓋早點名已整理的差勤。</p>
               </div>
               <button onclick="fillSampleText()" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg shrink-0">
                 填入範例測試
@@ -239,7 +268,7 @@
             </div>
 
             <div class="relative">
-              <textarea id="batchInputText" rows="10" oninput="clearActiveLineHighlight()" class="w-full p-3.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-800 leading-relaxed" placeholder="請貼上各班回報內容，例如：&#10;4員社團練習：蕭楚軒，林曜慶，張天成，江驊庭&#10;員比賽：戴佾訓&#10;2員大美：林紋菁、田怡華&#10;1陪檢（林建佑）&#10;員公假（陳昀澤）"></textarea>
+              <textarea id="batchInputText" rows="10" oninput="handleBatchInputChanged()" class="w-full p-3.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-800 leading-relaxed" placeholder="請貼上目前時段各班回報內容，例如：&#10;4員社團練習：蕭楚軒，林曜慶，張天成，江驊庭&#10;員比賽：戴佾訓&#10;2員大美：林紋菁、田怡華&#10;1陪檢（林建佑）&#10;員公假（陳昀澤）"></textarea>
               <div id="activeLineBanner" class="hidden mt-1.5 px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-900 flex items-center justify-between gap-2">
                 <span id="activeLineText" class="font-semibold truncate"></span>
                 <button onclick="clearActiveLineHighlight()" class="text-amber-700 hover:text-amber-950 font-bold shrink-0">取消定位</button>
@@ -250,16 +279,16 @@
               <div class="flex items-center gap-2">
                 <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer select-none">
                   <input type="checkbox" id="resetBeforeParse" class="rounded text-slate-900 focus:ring-slate-800" />
-                  <span>解析前先將所有人重置為「實到」</span>
+                  <span>解析前先將本時段所有人重置為「實到」</span>
                 </label>
               </div>
               <div class="flex items-center gap-2">
                 <button onclick="clearBatchInputAndResult()" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl">
-                  清空輸入框
+                  清空本時段輸入
                 </button>
                 <button onclick="parseBatchText()" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm flex items-center gap-1.5">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-                  <span>開始解析並更新差勤</span>
+                  <span>開始解析並更新本時段</span>
                 </button>
               </div>
             </div>
@@ -314,7 +343,7 @@
               <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
               <h2 class="text-sm font-bold tracking-wide">LINE 回報文案即時預覽</h2>
             </div>
-            <span id="previewBadge" class="text-[11px] bg-slate-700 px-2 py-0.5 rounded-md text-slate-300">公差依人數由多到少</span>
+            <span id="previewSlotBadge" class="text-[11px] bg-emerald-600/30 border border-emerald-400/40 px-2 py-0.5 rounded-md text-emerald-200 font-semibold">早點名</span>
           </div>
 
           <div class="p-4 space-y-3.5">
@@ -338,7 +367,7 @@
                 <input type="text" id="reportDateInput" oninput="updateReportSettings()" class="w-full px-3 py-1.5 text-xs font-semibold bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-800" />
               </div>
               <div id="timeSlotBox">
-                <label class="block text-[11px] font-bold text-slate-500 mb-1">回報時段</label>
+                <label class="block text-[11px] font-bold text-slate-500 mb-1">回報時段（本時段）</label>
                 <input type="text" id="reportTimeInput" oninput="updateReportSettings()" placeholder="例如：早點" class="w-full px-3 py-1.5 text-xs font-semibold bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-800" />
               </div>
             </div>
@@ -365,7 +394,7 @@
 
         <!-- 各公差人數統計摘要小卡 -->
         <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
-          <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2.5">目前各類差勤分佈摘要</h3>
+          <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2.5">目前時段各類差勤分佈摘要</h3>
           <div id="statusSummaryChips" class="flex flex-wrap gap-1.5">
             <!-- 由 JS 動態生成 -->
           </div>
@@ -380,7 +409,7 @@
     <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden animate-slide-up">
       <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
         <div>
-          <span id="modalPersonUnit" class="text-xs text-emerald-400 font-semibold block">建制1班</span>
+          <span id="modalPersonUnit" class="text-xs text-emerald-400 font-semibold block">建制1班・早點名</span>
           <h3 id="modalPersonName" class="text-lg font-bold">陳詠琪</h3>
         </div>
         <button onclick="closePersonModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300">✕</button>
@@ -406,6 +435,22 @@
             </button>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 從其他時段複製差勤彈窗 ==================== -->
+  <div id="copySlotModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target===this) closeCopySlotModal()">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-5 space-y-4">
+      <div>
+        <h3 class="text-base font-bold text-slate-900">從其他時段複製差勤至「<span id="copyTargetSlotName" class="text-indigo-700"></span>」</h3>
+        <p class="text-xs text-slate-500 mt-1">只會覆蓋目前選取時段的差勤狀態，不會影響來源時段原本的紀錄。</p>
+      </div>
+      <div id="copySourceSlotList" class="space-y-2">
+        <!-- 由 JS 動態生成 -->
+      </div>
+      <div class="flex justify-end pt-2">
+        <button onclick="closeCopySlotModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl">取消</button>
       </div>
     </div>
   </div>
@@ -493,6 +538,8 @@
       { id: 'sq_14',      zone: 'Z3', name: '建制14班',   members: ['林慧貞', '許雅鈴', '黃佳勻', '郭峻廷', '劉佳瑩', '許瑜珊', '潘姿怡', '曾紫楹', '簡雅偵', '楊羚莉', '賴建宏', '張哲誌', '謝承恩', '張紹芃', '洪唸芩', '蔡言濬'] }
     ];
 
+    const DEFAULT_SLOTS = ['早點名', '晚點名'];
+
     const EMOJI_DIGITS = {
       '0': '0️⃣',
       '1': '1️⃣',
@@ -515,11 +562,6 @@
       return NAME_RENAMES[trimmed] || trimmed;
     }
 
-    // 相似公差／假別分組並排：
-    // 1. 正常在隊：實到
-    // 2. 內務相關：打內務（含「內務」、「內務檢查」）、內務陪檢（含「陪檢」）
-    // 3. 一般勤務與補休：餐勤、巡水電、懇親公差、衛哨補休
-    // 4. 各類假別：公假、休假、事假、病假
     const DEFAULT_STATUSES = [
       '實到',
       '打內務',
@@ -534,16 +576,10 @@
       '病假'
     ];
 
-    // 長期假別（保留長期假別重置時，這些狀態會被保留）
     const LONG_TERM_STATUSES = ['公假', '休假', '事假', '病假'];
 
-    const STORAGE_KEY = 'squadron_1_6_attendance_v3';
+    const STORAGE_KEY = 'squadron_1_6_attendance_v4';
 
-    // =========================================================================
-    // 公差別名歸併規則：
-    // - 「打內務」、「內務」、「內務檢查」視為同一公差 → 歸併為「打內務」
-    // - 「陪檢」、「內務陪檢」視為同一公差 → 歸併為「內務陪檢」
-    // =========================================================================
     function canonicalizeStatusName(rawName) {
       let s = (rawName || '').trim();
       if (!s) return '';
@@ -567,20 +603,50 @@
       return result;
     }
 
+    function createEmptyPersonStatusMap(units) {
+      const map = {};
+      (units || []).forEach(u => {
+        (u.members || []).forEach(name => {
+          map[name] = '實到';
+        });
+      });
+      return map;
+    }
+
+    function createSlotRecord(slotName, units, statuses, initialPersonStatus = null, initialText = '', initialParseData = null) {
+      const personStatus = createEmptyPersonStatusMap(units);
+      if (initialPersonStatus && typeof initialPersonStatus === 'object') {
+        const removedSet = new Set(REMOVED_MEMBERS);
+        Object.keys(initialPersonStatus).forEach(rawName => {
+          const cleanName = normalizePersonName(rawName);
+          if (cleanName && !removedSet.has(rawName) && !removedSet.has(cleanName) && Object.prototype.hasOwnProperty.call(personStatus, cleanName)) {
+            const st = canonicalizeStatusName(initialPersonStatus[rawName]) || '實到';
+            personStatus[cleanName] = statuses.includes(st) ? st : '實到';
+          }
+        });
+      }
+      return {
+        personStatus,
+        batchText: initialText || '',
+        parseData: initialParseData || null,
+        reportTime: slotName
+      };
+    }
+
     // =========================================================================
-    // 2. 應用程式狀態 (State)
+    // 2. 應用程式狀態 (State) — 每個時段擁有獨立差勤、批量文字與解析紀錄
     // =========================================================================
     let appState = {
       units: JSON.parse(JSON.stringify(DEFAULT_UNITS)),
       statuses: [...DEFAULT_STATUSES],
-      personStatus: {}, // { '陳詠琪': '實到', ... }
-      collapsedUnits: {}, // { 'sq_01': true }
+      slots: ['早點名', '晚點名'],
+      activeSlot: '早點名',
+      slotData: {}, // { '早點名': { personStatus, batchText, parseData, reportTime }, ... }
+      collapsedUnits: {},
       reportTemplate: 'duty', // 'duty' | 'leave' | 'zone_present'
-      reportDate: '',
-      reportTime: '早點'
+      reportDate: ''
     };
 
-    // 介面互動暫存狀態
     let currentTab = 'click';
     let interactionMode = 'single'; // 'single' | 'brush'
     let activeBrushStatus = '打內務';
@@ -588,10 +654,26 @@
     let modalTargetPerson = null;
     let pendingConfirmCallback = null;
 
-    // 批量解析搜尋與定位狀態
-    let lastParseData = null;
     let parseSearchQuery = '';
     let parseOnlyUnmatched = false;
+
+    function getCurrentSlotObj() {
+      if (!appState.slots.includes(appState.activeSlot)) {
+        appState.activeSlot = appState.slots[0] || '早點名';
+      }
+      if (!appState.slotData[appState.activeSlot]) {
+        appState.slotData[appState.activeSlot] = createSlotRecord(
+          appState.activeSlot,
+          appState.units,
+          appState.statuses
+        );
+      }
+      return appState.slotData[appState.activeSlot];
+    }
+
+    function getCurrentPersonStatusMap() {
+      return getCurrentSlotObj().personStatus;
+    }
 
     // =========================================================================
     // 3. 初始化與持久化儲存
@@ -615,10 +697,37 @@
       }));
     }
 
+    function syncAllSlotsWithRosterAndStatuses() {
+      const allMemberSet = new Set();
+      appState.units.forEach(u => u.members.forEach(m => allMemberSet.add(m)));
+
+      appState.slots.forEach(slotName => {
+        if (!appState.slotData[slotName]) {
+          appState.slotData[slotName] = createSlotRecord(slotName, appState.units, appState.statuses);
+          return;
+        }
+        const rec = appState.slotData[slotName];
+        const nextMap = createEmptyPersonStatusMap(appState.units);
+        if (rec.personStatus && typeof rec.personStatus === 'object') {
+          Object.keys(rec.personStatus).forEach(rawName => {
+            const cleanName = normalizePersonName(rawName);
+            if (allMemberSet.has(cleanName)) {
+              const st = canonicalizeStatusName(rec.personStatus[rawName]) || '實到';
+              nextMap[cleanName] = appState.statuses.includes(st) ? st : '實到';
+            }
+          });
+        }
+        rec.personStatus = nextMap;
+        if (typeof rec.batchText !== 'string') rec.batchText = '';
+        if (!rec.reportTime) rec.reportTime = slotName;
+      });
+    }
+
     function loadState() {
       try {
         const raw =
           localStorage.getItem(STORAGE_KEY) ||
+          localStorage.getItem('squadron_1_6_attendance_v3') ||
           localStorage.getItem('squadron_1_6_attendance_v2') ||
           localStorage.getItem('squadron_1_6_attendance_v1');
         if (raw) {
@@ -629,22 +738,46 @@
           if (parsed.statuses && Array.isArray(parsed.statuses)) {
             appState.statuses = mergeStatusList(parsed.statuses);
           }
-          if (parsed.personStatus && typeof parsed.personStatus === 'object') {
-            const removedSet = new Set(REMOVED_MEMBERS);
-            const normalizedMap = {};
-            Object.keys(parsed.personStatus).forEach(rawName => {
-              const cleanName = normalizePersonName(rawName);
-              if (cleanName && !removedSet.has(rawName) && !removedSet.has(cleanName)) {
-                normalizedMap[cleanName] = canonicalizeStatusName(parsed.personStatus[rawName]) || '實到';
+          if (parsed.collapsedUnits && typeof parsed.collapsedUnits === 'object') {
+            appState.collapsedUnits = parsed.collapsedUnits;
+          }
+          if (parsed.reportTemplate) {
+            appState.reportTemplate = parsed.reportTemplate;
+          }
+          if (parsed.reportDate) {
+            appState.reportDate = parsed.reportDate;
+          }
+
+          if (Array.isArray(parsed.slots) && parsed.slots.length > 0 && parsed.slotData && typeof parsed.slotData === 'object') {
+            appState.slots = [...new Set(parsed.slots.map(s => String(s).trim()).filter(Boolean))];
+            if (appState.slots.length === 0) appState.slots = [...DEFAULT_SLOTS];
+            appState.slotData = {};
+            appState.slots.forEach(s => {
+              const src = parsed.slotData[s] || {};
+              appState.slotData[s] = createSlotRecord(
+                s,
+                appState.units,
+                appState.statuses,
+                src.personStatus,
+                src.batchText || '',
+                src.parseData || null
+              );
+              if (src.reportTime) {
+                appState.slotData[s].reportTime = src.reportTime;
               }
             });
-            appState.personStatus = normalizedMap;
-          }
-          if (parsed.collapsedUnits && typeof parsed.collapsedUnits === 'object') appState.collapsedUnits = parsed.collapsedUnits;
-          if (parsed.reportTemplate) appState.reportTemplate = parsed.reportTemplate;
-          if (parsed.reportDate) appState.reportDate = parsed.reportDate;
-          if (parsed.reportTime) {
-            appState.reportTime = parsed.reportTime === '0740時' ? '早點名' : parsed.reportTime;
+            appState.activeSlot = appState.slots.includes(parsed.activeSlot) ? parsed.activeSlot : appState.slots[0];
+          } else if (parsed.personStatus && typeof parsed.personStatus === 'object') {
+            // 升級舊版單一時段資料至「早點名」，「晚點名」保持乾淨預設
+            appState.slots = [...DEFAULT_SLOTS];
+            appState.activeSlot = '早點名';
+            appState.slotData = {
+              '早點名': createSlotRecord('早點名', appState.units, appState.statuses, parsed.personStatus, '', null),
+              '晚點名': createSlotRecord('晚點名', appState.units, appState.statuses, null, '', null)
+            };
+            if (parsed.reportTime) {
+              appState.slotData['早點名'].reportTime = parsed.reportTime === '0740時' ? '早點名' : parsed.reportTime;
+            }
           }
         }
       } catch (e) {
@@ -653,6 +786,10 @@
 
       if (!appState.statuses.includes('實到')) {
         appState.statuses.unshift('實到');
+      }
+
+      if (!Array.isArray(appState.slots) || appState.slots.length === 0) {
+        appState.slots = [...DEFAULT_SLOTS];
       }
 
       activeBrushStatus = canonicalizeStatusName(activeBrushStatus);
@@ -664,16 +801,7 @@
         appState.reportDate = getFormattedToday();
       }
 
-      appState.units.forEach(u => {
-        u.members.forEach(name => {
-          const st = canonicalizeStatusName(appState.personStatus[name]);
-          if (!st || !appState.statuses.includes(st)) {
-            appState.personStatus[name] = '實到';
-          } else {
-            appState.personStatus[name] = st;
-          }
-        });
-      });
+      syncAllSlotsWithRosterAndStatuses();
     }
 
     function saveState() {
@@ -718,14 +846,165 @@
     }
 
     // =========================================================================
-    // 5. 核心渲染與統計邏輯
+    // 5. 時段切換與管理
+    // =========================================================================
+    function renderSlotTabs() {
+      const bar = document.getElementById('timeSlotTabsBar');
+      if (!bar) return;
+
+      bar.innerHTML = appState.slots.map(slotName => {
+        const isActive = slotName === appState.activeSlot;
+        const rec = appState.slotData[slotName];
+        const map = rec ? rec.personStatus : {};
+        const absentCnt = Object.values(map).filter(st => canonicalizeStatusName(st) !== '實到').length;
+        const hasParseText = !!(rec && rec.batchText && rec.batchText.trim());
+
+        const cls = isActive
+          ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+          : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200';
+
+        const removeBtn = appState.slots.length > 1
+          ? `<span onclick="event.stopPropagation(); requestRemoveSlot('${escapeHtml(slotName)}')" title="移除時段「${escapeHtml(slotName)}」" class="ml-1.5 inline-flex items-center justify-center w-4 h-4 rounded-full text-[10px] leading-none ${isActive ? 'bg-black/20 hover:bg-black/40 text-white' : 'bg-slate-300/80 hover:bg-rose-500 hover:text-white text-slate-600'} transition">✕</span>`
+          : '';
+
+        return `
+          <button onclick="switchTimeSlot('${escapeHtml(slotName)}')" class="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-bold border transition ${cls}">
+            <span>${escapeHtml(slotName)}</span>
+            <span class="ml-1.5 px-1.5 py-0.2 rounded text-[10px] ${isActive ? 'bg-white/20 text-white' : 'bg-white text-slate-600 border border-slate-200'}">差勤 ${absentCnt}</span>
+            ${hasParseText ? `<span class="ml-1 text-[10px] ${isActive ? 'text-emerald-100' : 'text-indigo-600'}" title="此時段已有文字解析內容">📝</span>` : ''}
+            ${removeBtn}
+          </button>
+        `;
+      }).join('');
+
+      const slotLabel = appState.activeSlot;
+      const headerBadge = document.getElementById('headerActiveSlotBadge');
+      const clickSlotLabel = document.getElementById('clickSlotLabel');
+      const resetSlotLabel = document.getElementById('resetSlotLabel');
+      const parseSlotBadge = document.getElementById('parseSlotBadge');
+      const parseSlotDesc = document.getElementById('parseSlotDesc');
+      const previewSlotBadge = document.getElementById('previewSlotBadge');
+
+      if (headerBadge) headerBadge.textContent = slotLabel;
+      if (clickSlotLabel) clickSlotLabel.textContent = slotLabel;
+      if (resetSlotLabel) resetSlotLabel.textContent = slotLabel;
+      if (parseSlotBadge) parseSlotBadge.textContent = `${slotLabel}專屬`;
+      if (parseSlotDesc) parseSlotDesc.textContent = slotLabel;
+      if (previewSlotBadge) previewSlotBadge.textContent = slotLabel;
+    }
+
+    function syncUIWithActiveSlot() {
+      const slotObj = getCurrentSlotObj();
+      document.getElementById('batchInputText').value = slotObj.batchText || '';
+      document.getElementById('reportTimeInput').value = slotObj.reportTime || appState.activeSlot;
+      parseSearchQuery = '';
+      parseOnlyUnmatched = false;
+      clearActiveLineHighlight();
+      renderParseResultPanel();
+    }
+
+    function switchTimeSlot(slotName) {
+      if (!appState.slots.includes(slotName)) return;
+      appState.activeSlot = slotName;
+      syncUIWithActiveSlot();
+      refreshAll();
+      showToast(`已切換至「${slotName}」（差勤與解析獨立）`);
+    }
+
+    function addTimeSlot() {
+      const input = document.getElementById('newSlotNameInput');
+      const cleanName = (input.value || '').trim();
+      if (!cleanName) {
+        showToast('請輸入時段名稱');
+        return;
+      }
+      if (appState.slots.includes(cleanName)) {
+        input.value = '';
+        switchTimeSlot(cleanName);
+        return;
+      }
+      appState.slots.push(cleanName);
+      appState.slotData[cleanName] = createSlotRecord(cleanName, appState.units, appState.statuses);
+      appState.activeSlot = cleanName;
+      input.value = '';
+      syncUIWithActiveSlot();
+      refreshAll();
+      showToast(`✅ 已新增並切換至「${cleanName}」`);
+    }
+
+    function requestRemoveSlot(slotName) {
+      if (appState.slots.length <= 1) {
+        showToast('至少需保留一個時段');
+        return;
+      }
+      openConfirmModal(
+        `確定刪除時段「${slotName}」？`,
+        `此操作會一併刪除「${slotName}」的獨立差勤狀態與文字解析紀錄，其他時段不受影響。`,
+        () => {
+          appState.slots = appState.slots.filter(s => s !== slotName);
+          delete appState.slotData[slotName];
+          if (appState.activeSlot === slotName) {
+            appState.activeSlot = appState.slots[0];
+          }
+          syncUIWithActiveSlot();
+          refreshAll();
+          showToast(`🗑️ 已刪除時段「${slotName}」`);
+        }
+      );
+    }
+
+    function openCopyFromSlotModal() {
+      const otherSlots = appState.slots.filter(s => s !== appState.activeSlot);
+      if (otherSlots.length === 0) {
+        showToast('沒有其他可複製的時段');
+        return;
+      }
+      document.getElementById('copyTargetSlotName').textContent = appState.activeSlot;
+      const listEl = document.getElementById('copySourceSlotList');
+      listEl.innerHTML = otherSlots.map(srcSlot => {
+        const srcMap = appState.slotData[srcSlot]?.personStatus || {};
+        const absentCnt = Object.values(srcMap).filter(st => canonicalizeStatusName(st) !== '實到').length;
+        return `
+          <button onclick="copyAttendanceFromSlot('${escapeHtml(srcSlot)}')" class="w-full flex items-center justify-between px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-300 text-left transition">
+            <span class="text-xs sm:text-sm font-bold text-slate-800">從「${escapeHtml(srcSlot)}」複製</span>
+            <span class="text-xs font-semibold text-indigo-700">差勤 ${absentCnt} 員</span>
+          </button>
+        `;
+      }).join('');
+      document.getElementById('copySlotModal').classList.remove('hidden');
+    }
+
+    function closeCopySlotModal() {
+      document.getElementById('copySlotModal').classList.add('hidden');
+    }
+
+    function copyAttendanceFromSlot(sourceSlotName) {
+      const srcObj = appState.slotData[sourceSlotName];
+      const dstObj = getCurrentSlotObj();
+      if (!srcObj || !dstObj) return;
+
+      const nextMap = createEmptyPersonStatusMap(appState.units);
+      Object.keys(nextMap).forEach(name => {
+        const st = canonicalizeStatusName(srcObj.personStatus[name]) || '實到';
+        nextMap[name] = appState.statuses.includes(st) ? st : '實到';
+      });
+      dstObj.personStatus = nextMap;
+      closeCopySlotModal();
+      refreshAll();
+      showToast(`✅ 已將「${sourceSlotName}」的差勤複製至「${appState.activeSlot}」`);
+    }
+
+    // =========================================================================
+    // 6. 核心渲染與統計邏輯
     // =========================================================================
     function isPresentStatus(name) {
-      return (canonicalizeStatusName(appState.personStatus[name]) || '實到') === '實到';
+      const map = getCurrentPersonStatusMap();
+      return (canonicalizeStatusName(map[name]) || '實到') === '實到';
     }
 
     function refreshAll() {
       saveState();
+      renderSlotTabs();
       renderBrushPills();
       renderUnits();
       updateStatisticsAndReport();
@@ -756,6 +1035,7 @@
       const clearBtn = document.getElementById('clearSearchBtn');
       if (clearBtn) clearBtn.classList.toggle('hidden', keyword.length === 0);
 
+      const personStatusMap = getCurrentPersonStatusMap();
       let html = '';
 
       appState.units.forEach(unit => {
@@ -790,7 +1070,7 @@
 
             <div class="${isCollapsed ? 'hidden' : 'p-3 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2'}">
               ${filteredMembers.map(name => {
-                const st = canonicalizeStatusName(appState.personStatus[name]) || '實到';
+                const st = canonicalizeStatusName(personStatusMap[name]) || '實到';
                 const style = getStatusBadgeStyle(st);
                 return `
                   <button onclick="handlePersonClick('${escapeHtml(name)}', '${escapeHtml(unit.name)}')"
@@ -852,6 +1132,7 @@
     }
 
     function updateStatisticsAndReport() {
+      const personStatusMap = getCurrentPersonStatusMap();
       let totalMembers = 0;
       let presentMembers = 0;
       const statusGroups = {};
@@ -859,7 +1140,7 @@
       appState.units.forEach(unit => {
         unit.members.forEach(name => {
           totalMembers++;
-          const st = canonicalizeStatusName(appState.personStatus[name]) || '實到';
+          const st = canonicalizeStatusName(personStatusMap[name]) || '實到';
           if (st === '實到') {
             presentMembers++;
           } else {
@@ -902,8 +1183,9 @@
       });
       summaryBox.innerHTML = chipsHtml;
 
+      const slotObj = getCurrentSlotObj();
       const dateStr = (appState.reportDate || getFormattedToday()).trim();
-      const timeStr = (appState.reportTime || '').trim();
+      const timeStr = (slotObj.reportTime || appState.activeSlot || '').trim();
       let reportText = '';
 
       if (appState.reportTemplate === 'zone_present') {
@@ -928,10 +1210,6 @@
         reportText += `實到 ${presentMembers} 員\n\n`;
         reportText += `請區隊長核示，謝謝區隊長。`;
       } else {
-        // 休假人數回報：
-        // 1. 休假即為實到人數
-        // 2. 合計差事為其餘公差（非休假人員）總和
-        // 3. 公差／假別依人數由多到少排列（休假優先列於最前，其餘依人數由多到少）
         const leaveCount = statusGroups['休假'] ? statusGroups['休假'].length : 0;
         let otherDutyCount = 0;
 
@@ -964,13 +1242,14 @@
     }
 
     // =========================================================================
-    // 6. 互動操作（點擊人員、筆刷模式、彈窗、新增與刪除公差）
+    // 7. 互動操作（點擊人員、筆刷模式、彈窗、新增與刪除公差）
     // =========================================================================
     function handlePersonClick(name, unitName) {
+      const personStatusMap = getCurrentPersonStatusMap();
       if (interactionMode === 'brush') {
-        appState.personStatus[name] = canonicalizeStatusName(activeBrushStatus);
+        personStatusMap[name] = canonicalizeStatusName(activeBrushStatus);
         refreshAll();
-        showToast(`已將 ${name} 設為「${activeBrushStatus}」`);
+        showToast(`[${appState.activeSlot}] 已將 ${name} 設為「${activeBrushStatus}」`);
       } else {
         openPersonModal(name, unitName);
       }
@@ -1000,7 +1279,7 @@
 
     function openPersonModal(name, unitName) {
       modalTargetPerson = name;
-      document.getElementById('modalPersonUnit').textContent = unitName;
+      document.getElementById('modalPersonUnit').textContent = `${unitName}・${appState.activeSlot}`;
       document.getElementById('modalPersonName').textContent = name;
       document.getElementById('modalNewStatusInput').value = '';
       renderPersonModalGrid();
@@ -1009,7 +1288,8 @@
 
     function renderPersonModalGrid() {
       if (!modalTargetPerson) return;
-      const currentSt = canonicalizeStatusName(appState.personStatus[modalTargetPerson]) || '實到';
+      const personStatusMap = getCurrentPersonStatusMap();
+      const currentSt = canonicalizeStatusName(personStatusMap[modalTargetPerson]) || '實到';
       const grid = document.getElementById('modalStatusGrid');
 
       grid.innerHTML = appState.statuses.map(st => {
@@ -1039,7 +1319,8 @@
 
     function applyStatusToModalPerson(status) {
       if (!modalTargetPerson) return;
-      appState.personStatus[modalTargetPerson] = canonicalizeStatusName(status);
+      const personStatusMap = getCurrentPersonStatusMap();
+      personStatusMap[modalTargetPerson] = canonicalizeStatusName(status);
       closePersonModal();
       refreshAll();
     }
@@ -1075,7 +1356,8 @@
         return;
       }
       if (modalTargetPerson) {
-        appState.personStatus[modalTargetPerson] = val;
+        const personStatusMap = getCurrentPersonStatusMap();
+        personStatusMap[modalTargetPerson] = val;
       }
       closePersonModal();
       refreshAll();
@@ -1088,14 +1370,22 @@
         showToast('「實到」為預設基準狀態，不可刪除');
         return;
       }
-      const affectedMembers = Object.keys(appState.personStatus).filter(
-        name => canonicalizeStatusName(appState.personStatus[name]) === canon
-      );
+      let affectedCount = 0;
+      const affectedSamples = [];
+      appState.slots.forEach(s => {
+        const map = appState.slotData[s]?.personStatus || {};
+        Object.keys(map).forEach(name => {
+          if (canonicalizeStatusName(map[name]) === canon) {
+            affectedCount++;
+            if (affectedSamples.length < 5) affectedSamples.push(`${name}(${s})`);
+          }
+        });
+      });
 
-      if (affectedMembers.length > 0) {
+      if (affectedCount > 0) {
         openConfirmModal(
           `確定刪除公差「${canon}」？`,
-          `目前仍有 ${affectedMembers.length} 員（${affectedMembers.slice(0, 5).join('、')}${affectedMembers.length > 5 ? ' 等' : ''}）使用此狀態，刪除後將自動將這些人員恢復為「實到」。`,
+          `目前各時段仍有 ${affectedCount} 筆紀錄（例如 ${affectedSamples.join('、')}${affectedCount > 5 ? ' 等' : ''}）使用此狀態，刪除後將自動把這些紀錄改回「實到」。`,
           () => executeDeleteStatus(canon)
         );
       } else {
@@ -1109,11 +1399,14 @@
       appState.statuses = appState.statuses.filter(s => s !== canon);
 
       let resetCount = 0;
-      Object.keys(appState.personStatus).forEach(name => {
-        if (canonicalizeStatusName(appState.personStatus[name]) === canon) {
-          appState.personStatus[name] = '實到';
-          resetCount++;
-        }
+      appState.slots.forEach(s => {
+        const map = appState.slotData[s]?.personStatus || {};
+        Object.keys(map).forEach(name => {
+          if (canonicalizeStatusName(map[name]) === canon) {
+            map[name] = '實到';
+            resetCount++;
+          }
+        });
       });
 
       if (activeBrushStatus === canon) {
@@ -1125,7 +1418,7 @@
         renderPersonModalGrid();
       }
       if (resetCount > 0) {
-        showToast(`🗑️ 已刪除「${canon}」，並將 ${resetCount} 員改回「實到」`);
+        showToast(`🗑️ 已刪除「${canon}」，並將 ${resetCount} 筆紀錄改回「實到」`);
       } else {
         showToast(`🗑️ 已刪除公差「${canon}」`);
       }
@@ -1143,16 +1436,17 @@
     function renderManageStatusesList() {
       const listEl = document.getElementById('manageStatusesList');
       if (!listEl) return;
+      const personStatusMap = getCurrentPersonStatusMap();
 
       listEl.innerHTML = appState.statuses.map(st => {
-        const count = Object.values(appState.personStatus).filter(v => canonicalizeStatusName(v) === st).length;
+        const count = Object.values(personStatusMap).filter(v => canonicalizeStatusName(v) === st).length;
         const style = getStatusBadgeStyle(st);
         const isProtected = st === '實到';
         return `
           <div class="flex items-center justify-between px-3 py-2 rounded-xl border border-slate-200 bg-slate-50">
             <div class="flex items-center gap-2">
               <span class="px-2 py-0.5 rounded text-xs font-bold ${style.tagBg}">${escapeHtml(st)}</span>
-              <span class="text-xs text-slate-500">目前 ${count} 員</span>
+              <span class="text-xs text-slate-500">${escapeHtml(appState.activeSlot)} ${count} 員</span>
             </div>
             ${isProtected
               ? `<span class="text-[11px] text-slate-400 font-semibold">預設不可刪</span>`
@@ -1169,13 +1463,12 @@
         '將恢復預設的 11 項公差／假別並依相似性質並排；若有自訂公差仍有人員使用，也會自動改回「實到」。',
         () => {
           appState.statuses = [...DEFAULT_STATUSES];
-          Object.keys(appState.personStatus).forEach(name => {
-            const st = canonicalizeStatusName(appState.personStatus[name]);
-            if (!appState.statuses.includes(st)) {
-              appState.personStatus[name] = '實到';
-            } else {
-              appState.personStatus[name] = st;
-            }
+          appState.slots.forEach(s => {
+            const map = appState.slotData[s]?.personStatus || {};
+            Object.keys(map).forEach(name => {
+              const st = canonicalizeStatusName(map[name]);
+              map[name] = appState.statuses.includes(st) ? st : '實到';
+            });
           });
           if (!appState.statuses.includes(activeBrushStatus)) {
             activeBrushStatus = '打內務';
@@ -1210,59 +1503,70 @@
     }
 
     // =========================================================================
-    // 7. 時段重置控制
+    // 8. 時段重置控制（僅針對目前選取時段）
     // =========================================================================
     function confirmResetAction(type) {
+      const slotName = appState.activeSlot;
+      const personStatusMap = getCurrentPersonStatusMap();
       const totalNow = appState.units.reduce((sum, u) => sum + u.members.length, 0);
+
       if (type === 'allPresent') {
         openConfirmModal(
-          '確定將全員設為「實到」？',
-          `這將會把全體 ${totalNow} 員（包含公假、休假等）的狀態全部恢復為「實到」。`,
+          `確定將「${slotName}」全員設為「實到」？`,
+          `只會把「${slotName}」全體 ${totalNow} 員的狀態恢復為「實到」，其他時段不受影響。`,
           () => {
-            Object.keys(appState.personStatus).forEach(name => {
-              appState.personStatus[name] = '實到';
+            Object.keys(personStatusMap).forEach(name => {
+              personStatusMap[name] = '實到';
             });
             refreshAll();
-            showToast('✅ 已將全部人員設為「實到」');
+            showToast(`✅ 已將「${slotName}」全部人員設為「實到」`);
           }
         );
       } else if (type === 'allLeave') {
         openConfirmModal(
-          '確定將全員設為「休假」？',
-          `這將會把全體 ${totalNow} 員的狀態全部設為「休假」（方便您接著微調留守、公假或事假人員），並自動切換為休假回報模板。`,
+          `確定將「${slotName}」全員設為「休假」？`,
+          `只會把「${slotName}」全體 ${totalNow} 員的狀態設為「休假」，並自動切換為休假回報模板。`,
           () => {
             ensureStatusExists('休假');
-            Object.keys(appState.personStatus).forEach(name => {
-              appState.personStatus[name] = '休假';
+            Object.keys(personStatusMap).forEach(name => {
+              personStatusMap[name] = '休假';
             });
             setReportTemplate('leave');
             refreshAll();
-            showToast('🏖️ 已將全部人員設為「休假」');
+            showToast(`🏖️ 已將「${slotName}」全部人員設為「休假」`);
           }
         );
       } else if (type === 'keepLongTerm') {
         openConfirmModal(
-          '保留長期假別並重置當日勤務？',
-          '系統將保留狀態為「公假、休假、事假、病假」的人員，其餘當日勤務（打內務、內務陪檢、餐勤、巡水電、懇親公差、衛哨補休及自訂勤務）將全數恢復為「實到」。',
+          `保留「${slotName}」長期假別並重置當日勤務？`,
+          `系統將保留「${slotName}」狀態為「公假、休假、事假、病假」的人員，其餘當日勤務將全數恢復為「實到」。`,
           () => {
-            Object.keys(appState.personStatus).forEach(name => {
-              const st = canonicalizeStatusName(appState.personStatus[name]);
+            Object.keys(personStatusMap).forEach(name => {
+              const st = canonicalizeStatusName(personStatusMap[name]);
               if (!LONG_TERM_STATUSES.includes(st)) {
-                appState.personStatus[name] = '實到';
+                personStatusMap[name] = '實到';
               }
             });
             refreshAll();
-            showToast('✅ 已保留長期假別並重置當日勤務');
+            showToast(`✅ 已保留「${slotName}」長期假別並重置當日勤務`);
           }
         );
       }
     }
 
     // =========================================================================
-    // 8. 文字批量解析引擎 + 公差歸併 + 搜尋與定位功能
+    // 9. 文字批量解析引擎（各時段獨立輸入框與解析紀錄）
     // =========================================================================
+    function handleBatchInputChanged() {
+      const slotObj = getCurrentSlotObj();
+      slotObj.batchText = document.getElementById('batchInputText').value;
+      clearActiveLineHighlight();
+      saveState();
+      renderSlotTabs();
+    }
+
     function fillSampleText() {
-      document.getElementById('batchInputText').value =
+      const sample =
 `4員社團練習：蕭楚軒，林曜慶，張天成，江驊庭
 員比賽：戴佾訓
 2員大美：林紋菁、田怡華
@@ -1277,18 +1581,25 @@
 1員懇親預演 尤于綸
 1員社團預演 羅欽瑋
 員公假（陳昀澤）`;
+      document.getElementById('batchInputText').value = sample;
+      getCurrentSlotObj().batchText = sample;
       clearActiveLineHighlight();
+      saveState();
+      renderSlotTabs();
     }
 
     function clearBatchInputAndResult() {
+      const slotObj = getCurrentSlotObj();
       document.getElementById('batchInputText').value = '';
-      lastParseData = null;
+      slotObj.batchText = '';
+      slotObj.parseData = null;
       parseSearchQuery = '';
       parseOnlyUnmatched = false;
       clearActiveLineHighlight();
       const box = document.getElementById('parseResultBox');
       box.classList.add('hidden');
       box.innerHTML = '';
+      refreshAll();
     }
 
     function normalizeDutyLabel(rawDuty) {
@@ -1340,15 +1651,19 @@
     }
 
     function parseBatchText() {
+      const slotObj = getCurrentSlotObj();
+      const personStatusMap = slotObj.personStatus;
       const rawText = document.getElementById('batchInputText').value;
+      slotObj.batchText = rawText;
+
       if (!rawText.trim()) {
-        showToast('請先貼上各班回報文字');
+        showToast(`請先在「${appState.activeSlot}」貼上回報文字`);
         return;
       }
 
       if (document.getElementById('resetBeforeParse').checked) {
-        Object.keys(appState.personStatus).forEach(name => {
-          appState.personStatus[name] = '實到';
+        Object.keys(personStatusMap).forEach(name => {
+          personStatusMap[name] = '實到';
         });
       }
 
@@ -1430,7 +1745,7 @@
 
               if (bestDuty) {
                 const canonDuty = ensureStatusExists(bestDuty);
-                appState.personStatus[personItem.name] = canonDuty;
+                personStatusMap[personItem.name] = canonDuty;
                 updatedItems.push({
                   name: personItem.name,
                   duty: canonDuty,
@@ -1445,7 +1760,7 @@
             if (dutyName) {
               const canonDuty = ensureStatusExists(dutyName);
               foundInLine.forEach(personItem => {
-                appState.personStatus[personItem.name] = canonDuty;
+                personStatusMap[personItem.name] = canonDuty;
                 updatedItems.push({
                   name: personItem.name,
                   duty: canonDuty,
@@ -1480,7 +1795,7 @@
         });
       });
 
-      lastParseData = {
+      slotObj.parseData = {
         updatedItems,
         unmatchedItems,
         totalMatches: matchCount
@@ -1490,27 +1805,29 @@
 
       renderParseResultPanel();
       refreshAll();
-      showToast(`✅ 成功解析並更新 ${matchCount} 員狀態`);
+      showToast(`✅ [${appState.activeSlot}] 成功解析並更新 ${matchCount} 員狀態`);
     }
 
     function renderParseResultPanel() {
       const resultBox = document.getElementById('parseResultBox');
-      if (!lastParseData) {
+      const parseData = getCurrentSlotObj().parseData;
+      if (!parseData) {
         resultBox.classList.add('hidden');
+        resultBox.innerHTML = '';
         return;
       }
 
       resultBox.classList.remove('hidden');
 
-      if (lastParseData.totalMatches === 0 && lastParseData.unmatchedItems.length === 0) {
+      if (parseData.totalMatches === 0 && parseData.unmatchedItems.length === 0) {
         resultBox.className = 'rounded-xl p-3.5 border border-rose-200 bg-rose-50 text-rose-800 text-xs space-y-1';
-        resultBox.innerHTML = `<div class="font-bold">⚠️ 未辨識到符合的公差與人名</div><div>請確認文字中包含建制名冊內的人名與公差名稱（例如「4員社團練習：蕭楚軒，林曜慶」或「1陪檢（林建佑）」）。</div>`;
+        resultBox.innerHTML = `<div class="font-bold">⚠️ [${escapeHtml(appState.activeSlot)}] 未辨識到符合的公差與人名</div><div>請確認文字中包含建制名冊內的人名與公差名稱（例如「4員社團練習：蕭楚軒，林曜慶」或「1陪檢（林建佑）」）。</div>`;
         return;
       }
 
       const q = parseSearchQuery.trim().toLowerCase();
 
-      const filteredUnmatched = lastParseData.unmatchedItems.filter(item => {
+      const filteredUnmatched = parseData.unmatchedItems.filter(item => {
         if (!q) return true;
         return (
           item.token.toLowerCase().includes(q) ||
@@ -1521,7 +1838,7 @@
 
       const filteredUpdated = parseOnlyUnmatched
         ? []
-        : lastParseData.updatedItems.filter(item => {
+        : parseData.updatedItems.filter(item => {
             if (!q) return true;
             return (
               item.name.toLowerCase().includes(q) ||
@@ -1536,8 +1853,8 @@
       let html = `
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="font-bold text-emerald-900">
-            ✅ 解析完成：共更新 ${lastParseData.totalMatches} 筆
-            ${lastParseData.unmatchedItems.length > 0 ? `<span class="ml-1 text-amber-800">／ 需確認 ${lastParseData.unmatchedItems.length} 筆</span>` : ''}
+            ✅ [${escapeHtml(appState.activeSlot)}] 解析完成：共更新 ${parseData.totalMatches} 筆
+            ${parseData.unmatchedItems.length > 0 ? `<span class="ml-1 text-amber-800">／ 需確認 ${parseData.unmatchedItems.length} 筆</span>` : ''}
           </div>
           <div class="text-[11px] text-slate-500">點擊項目可跳轉至原文行號</div>
         </div>
@@ -1550,7 +1867,7 @@
               class="w-full pl-3 pr-7 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600" />
             ${parseSearchQuery ? `<button onclick="clearParseSearch()" title="清除搜尋" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 font-bold">✕</button>` : ''}
           </div>
-          ${lastParseData.unmatchedItems.length > 0 ? `
+          ${parseData.unmatchedItems.length > 0 ? `
             <button onclick="toggleParseOnlyUnmatched()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition ${parseOnlyUnmatched ? 'bg-amber-600 text-white border-amber-600' : 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'}">
               ${parseOnlyUnmatched ? '✓ 只看需確認中' : '只看未比對／需確認'}
             </button>
@@ -1584,7 +1901,7 @@
           <div class="space-y-1.5">
             <div class="flex items-center justify-between text-slate-700 font-semibold">
               <span>已更新人員明細</span>
-              <span class="text-[11px] text-slate-500">顯示 ${filteredUpdated.length} / ${lastParseData.updatedItems.length} 筆</span>
+              <span class="text-[11px] text-slate-500">顯示 ${filteredUpdated.length} / ${parseData.updatedItems.length} 筆</span>
             </div>
             ${filteredUpdated.length > 0 ? `
               <div class="max-h-48 overflow-y-auto pr-1 flex flex-wrap gap-1.5">
@@ -1695,7 +2012,7 @@
     }
 
     // =========================================================================
-    // 9. 名單管理／匯入／匯出
+    // 10. 名單管理／匯入／匯出
     // =========================================================================
     function renderRosterEditor() {
       const container = document.getElementById('rosterEditorList');
@@ -1728,14 +2045,7 @@
       });
 
       appState.units = newUnits;
-      appState.units.forEach(u => {
-        u.members.forEach(name => {
-          if (!appState.personStatus[name]) {
-            appState.personStatus[name] = '實到';
-          }
-        });
-      });
-
+      syncAllSlotsWithRosterAndStatuses();
       renderRosterEditor();
       refreshAll();
       showToast('✅ 名冊已儲存並重新計算應到人數');
@@ -1748,16 +2058,7 @@
         `這將會把所有單位與建制班人員名單恢復為最新預設名冊（共 ${defaultTotal} 人）。`,
         () => {
           appState.units = JSON.parse(JSON.stringify(DEFAULT_UNITS));
-          const activeNames = new Set();
-          appState.units.forEach(u => {
-            u.members.forEach(name => {
-              activeNames.add(name);
-              if (!appState.personStatus[name]) appState.personStatus[name] = '實到';
-            });
-          });
-          Object.keys(appState.personStatus).forEach(n => {
-            if (!activeNames.has(n)) delete appState.personStatus[n];
-          });
+          syncAllSlotsWithRosterAndStatuses();
           renderRosterEditor();
           refreshAll();
           showToast(`✅ 已恢復預設 ${defaultTotal} 人名冊`);
@@ -1768,7 +2069,9 @@
     function exportRosterJSON() {
       const dataStr = JSON.stringify({
         units: appState.units,
-        statuses: appState.statuses
+        statuses: appState.statuses,
+        slots: appState.slots,
+        slotData: appState.slotData
       }, null, 2);
       const blob = new Blob([dataStr], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -1799,15 +2102,24 @@
                 appState.statuses.unshift('實到');
               }
             }
-            const removedSet = new Set(REMOVED_MEMBERS);
-            appState.units.forEach(u => {
-              u.members.forEach(name => {
-                if (!removedSet.has(name) && !appState.personStatus[name]) {
-                  appState.personStatus[name] = '實到';
-                }
+            if (Array.isArray(imported.slots) && imported.slots.length > 0 && imported.slotData) {
+              appState.slots = [...new Set(imported.slots.map(s => String(s).trim()).filter(Boolean))];
+              appState.slotData = {};
+              appState.slots.forEach(s => {
+                const src = imported.slotData[s] || {};
+                appState.slotData[s] = createSlotRecord(
+                  s,
+                  appState.units,
+                  appState.statuses,
+                  src.personStatus,
+                  src.batchText || '',
+                  src.parseData || null
+                );
               });
-            });
-            removedSet.forEach(n => delete appState.personStatus[n]);
+              appState.activeSlot = appState.slots[0];
+            }
+            syncAllSlotsWithRosterAndStatuses();
+            syncUIWithActiveSlot();
             renderRosterEditor();
             refreshAll();
             showToast('✅ 成功匯入名冊備份');
@@ -1823,7 +2135,7 @@
     }
 
     // =========================================================================
-    // 10. 預覽模板、分頁切換與複製功能
+    // 11. 預覽模板、分頁切換與複製功能
     // =========================================================================
     function switchTab(tabName) {
       currentTab = tabName;
@@ -1881,7 +2193,7 @@
 
     function updateReportSettings() {
       appState.reportDate = document.getElementById('reportDateInput').value;
-      appState.reportTime = document.getElementById('reportTimeInput').value;
+      getCurrentSlotObj().reportTime = document.getElementById('reportTimeInput').value;
       saveState();
       updateStatisticsAndReport();
     }
@@ -1909,7 +2221,7 @@
     }
 
     // =========================================================================
-    // 11. 通用工具函式（確認對話框、Toast、HTML 跳脫）
+    // 12. 通用工具函式（確認對話框、Toast、HTML 跳脫）
     // =========================================================================
     function openConfirmModal(title, desc, onConfirm) {
       document.getElementById('confirmModalTitle').textContent = title;
@@ -1953,12 +2265,12 @@
     }
 
     // =========================================================================
-    // 12. 啟動網頁
+    // 13. 啟動網頁
     // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
       loadState();
       document.getElementById('reportDateInput').value = appState.reportDate;
-      document.getElementById('reportTimeInput').value = appState.reportTime;
+      syncUIWithActiveSlot();
       setReportTemplate(appState.reportTemplate);
       refreshAll();
     });
