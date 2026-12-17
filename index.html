@@ -85,11 +85,11 @@
         <div class="grid grid-cols-3 gap-2 sm:gap-3 md:w-auto">
           <div class="bg-slate-800/90 border border-slate-700 rounded-xl px-3 py-1.5 sm:px-4 sm:py-2 text-center">
             <div class="text-[11px] sm:text-xs text-slate-400 font-medium">應到總人數</div>
-            <div id="statTotal" class="text-lg sm:text-2xl font-bold text-white leading-tight">159</div>
+            <div id="statTotal" class="text-lg sm:text-2xl font-bold text-white leading-tight">0</div>
           </div>
           <div class="bg-emerald-950/80 border border-emerald-700/60 rounded-xl px-3 py-1.5 sm:px-4 sm:py-2 text-center">
             <div class="text-[11px] sm:text-xs text-emerald-300 font-medium">實到人數</div>
-            <div id="statPresent" class="text-lg sm:text-2xl font-bold text-emerald-400 leading-tight">159</div>
+            <div id="statPresent" class="text-lg sm:text-2xl font-bold text-emerald-400 leading-tight">0</div>
           </div>
           <div class="bg-amber-950/70 border border-amber-700/60 rounded-xl px-3 py-1.5 sm:px-4 sm:py-2 text-center">
             <div class="text-[11px] sm:text-xs text-amber-300 font-medium">差勤／缺勤</div>
@@ -143,7 +143,7 @@
               </button>
             </div>
           </div>
-          
+
           <!-- 筆刷模式與公差選擇工具列 -->
           <div class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-slate-200 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -180,7 +180,7 @@
             <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
               <!-- 區隊篩選器 -->
               <div class="flex flex-wrap items-center gap-1" id="zoneFilterGroup">
-                <button onclick="setZoneFilter('ALL')" data-zone="ALL" class="zone-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-white">全部 (<span id="zoneAllCount">159</span>)</button>
+                <button onclick="setZoneFilter('ALL')" data-zone="ALL" class="zone-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-white">全部 (<span id="zoneAllCount">0</span>)</button>
                 <button onclick="setZoneFilter('HQ')" data-zone="HQ" class="zone-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">中隊部/幕僚</button>
                 <button onclick="setZoneFilter('Z1')" data-zone="Z1" class="zone-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">一區(1-5)</button>
                 <button onclick="setZoneFilter('Z2')" data-zone="Z2" class="zone-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">二區(6-9)</button>
@@ -318,13 +318,16 @@
           </div>
 
           <div class="p-4 space-y-3.5">
-            <!-- 模板切換按鈕 -->
-            <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
-              <button id="tplDutyBtn" onclick="setReportTemplate('duty')" class="py-2 px-3 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm">
+            <!-- 模板切換按鈕（3 欄） -->
+            <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl">
+              <button id="tplDutyBtn" onclick="setReportTemplate('duty')" class="py-2 px-2 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm">
                 📋 差勤人數統計
               </button>
-              <button id="tplLeaveBtn" onclick="setReportTemplate('leave')" class="py-2 px-3 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900">
+              <button id="tplLeaveBtn" onclick="setReportTemplate('leave')" class="py-2 px-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900">
                 🏖️ 休假人數回報
+              </button>
+              <button id="tplZonePresentBtn" onclick="setReportTemplate('zone_present')" class="py-2 px-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900">
+                📊 各區實到回報
               </button>
             </div>
 
@@ -336,19 +339,20 @@
               </div>
               <div id="timeSlotBox">
                 <label class="block text-[11px] font-bold text-slate-500 mb-1">回報時段</label>
-                <input type="text" id="reportTimeInput" oninput="updateReportSettings()" placeholder="例如：早點名" class="w-full px-3 py-1.5 text-xs font-semibold bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-800" />
+                <input type="text" id="reportTimeInput" oninput="updateReportSettings()" placeholder="例如：早點" class="w-full px-3 py-1.5 text-xs font-semibold bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-800" />
               </div>
             </div>
 
-            <!-- 常用時段快捷按鈕（僅保留早點名、晚點名） -->
+            <!-- 常用時段快捷按鈕 -->
             <div id="quickTimeButtons" class="flex flex-wrap gap-1.5">
+              <button onclick="setQuickTime('早點')" class="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold rounded-lg">早點</button>
               <button onclick="setQuickTime('早點名')" class="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold rounded-lg">早點名</button>
               <button onclick="setQuickTime('晚點名')" class="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold rounded-lg">晚點名</button>
             </div>
 
             <!-- 文案預覽文本框 -->
             <div class="relative">
-              <textarea id="reportOutputArea" readonly rows="15" class="w-full p-3.5 text-xs sm:text-sm font-normal bg-[#eef7ee] border border-emerald-200 text-slate-900 rounded-xl focus:outline-none leading-relaxed resize-y"></textarea>
+              <textarea id="reportOutputArea" readonly rows="16" class="w-full p-3.5 text-xs sm:text-sm font-normal bg-[#eef7ee] border border-emerald-200 text-slate-900 rounded-xl focus:outline-none leading-relaxed resize-y"></textarea>
             </div>
 
             <!-- 一鍵複製按鈕 -->
@@ -456,10 +460,16 @@
 
   <script>
     // =========================================================================
-    // 1. 預設資料定義（已套用最新名冊異動：刪除黃唯蓁/張博鈞/朱靜茹/黃語嫣，
-    //    新增彭毓婷至7班，詹世譁等5人至9班，陳孫紹傑等3人至8班，三區改為10-14班）
+    // 1. 預設資料定義（已更新姓名：韋秉言、温珮汝、湯淞棋、陳佳㝝）
     // =========================================================================
     const REMOVED_MEMBERS = ['黃唯蓁', '張博鈞', '朱靜茹', '黃語嫣'];
+
+    const NAME_RENAMES = {
+      '常秉言': '韋秉言',
+      '溫珮汝': '温珮汝',
+      '湯淞琪': '湯淞棋',
+      '陳佳㝝': '陳佳㝝'
+    };
 
     const DEFAULT_UNITS = [
       { id: 'hq_command', zone: 'HQ', name: '實習中隊部', members: ['林柏宇', '林瑞堂', '蘇鈺茗'] },
@@ -468,7 +478,7 @@
       { id: 'sq_01',      zone: 'Z1', name: '建制1班',    members: ['陳詠琪', '許傑程', '朱國源', '李誠瑋', '許禮鈞', '廖一錡', '廖予嫣', '藍沉芹', '劉芳妤'] },
       { id: 'sq_02',      zone: 'Z1', name: '建制2班',    members: ['戴佾訓', '蔣立人', '李宗諭', '李承陽', '陳育倫', '林承甫', '連瑞祥', '田怡華', '林紋菁'] },
       { id: 'sq_03',      zone: 'Z1', name: '建制3班',    members: ['許怡婷', '吳紘睿', '陳宇唐', '陳信瑋', '湯士緯', '詹揚正', '黃聖雅', '黃亭儀', '嚴可涵'] },
-      { id: 'sq_04',      zone: 'Z1', name: '建制4班',    members: ['陳昱熙', '李臆全', '湯淞琪', '林家宇', '邱文謙', '徐旭東', '高峻傑', '莊俐鈴', '蔡郁潔'] },
+      { id: 'sq_04',      zone: 'Z1', name: '建制4班',    members: ['陳昱熙', '李臆全', '湯淞棋', '林家宇', '邱文謙', '徐旭東', '高峻傑', '莊俐鈴', '蔡郁潔'] },
       { id: 'sq_05',      zone: 'Z1', name: '建制5班',    members: ['鍾迪軒', '黃喬偉', '王科穎', '沈起安', '呂紹鳴', '王彥', '盧姿瑜', '羅國瑜'] },
       { id: 'z2_leader',  zone: 'Z2', name: '二區實習區隊長', members: ['趙百睿'] },
       { id: 'sq_06',      zone: 'Z2', name: '建制6班',    members: ['陳文正', '歐智賢', '蔣豐懋', '林士鎰', '張爾鑠', '陳德修', '鄭宇謙', '李懿純', '黃秋燕'] },
@@ -477,11 +487,33 @@
       { id: 'sq_09',      zone: 'Z2', name: '建制9班',    members: ['梁浩瑋', '江驊庭', '林昆憲', '吳宥慶', '郭昶邑', '李駿諵', '張天成', '林曜慶', '蕭楚軒', '詹世譁', '許一晨', '林穎', '曹勝文', '許志鵬'] },
       { id: 'z3_leader',  zone: 'Z3', name: '三區實習區隊長', members: ['温梧淮'] },
       { id: 'sq_10',      zone: 'Z3', name: '建制10班',   members: ['李沛萱', '黃逸軒', '陳昀澤', '杜權恩', '楊翔竣', '汪柏先', '崔詠豪', '黃馨'] },
-      { id: 'sq_11',      zone: 'Z3', name: '建制11班',   members: ['常秉言', '陳勝利', '黎力嘉', '高亮宇', '高海峻', '王昱翔', '蔣榮蒼', '陳芯媛', '張馨予', '陳奕嫻'] },
+      { id: 'sq_11',      zone: 'Z3', name: '建制11班',   members: ['韋秉言', '陳勝利', '黎力嘉', '高亮宇', '高海峻', '王昱翔', '蔣榮蒼', '陳芯媛', '張馨予', '陳奕嫻'] },
       { id: 'sq_12',      zone: 'Z3', name: '建制12班',   members: ['徐敏宗', '賴昱嘉', '杜志鑫', '鄭而凱', '林宏昇', '楊于霆', '林祥宜', '胡嘉芸', '梁品渝'] },
-      { id: 'sq_13',      zone: 'Z3', name: '建制13班',   members: ['楊人龍', '蘇沛蓁', '李璇', '鄭宇任', '陳冠彰', '陳以禎', '林柔君', '黃詩芸', '楊峻淞', '賴智巧', '孟繁宇', '溫珮汝', '施嘉峻', '邱鈺茹'] },
+      { id: 'sq_13',      zone: 'Z3', name: '建制13班',   members: ['楊人龍', '蘇沛蓁', '李璇', '鄭宇任', '陳冠彰', '陳以禎', '林柔君', '黃詩芸', '楊峻淞', '賴智巧', '孟繁宇', '温珮汝', '施嘉峻', '邱鈺茹'] },
       { id: 'sq_14',      zone: 'Z3', name: '建制14班',   members: ['林慧貞', '許雅鈴', '黃佳勻', '郭峻廷', '劉佳瑩', '許瑜珊', '潘姿怡', '曾紫楹', '簡雅偵', '楊羚莉', '賴建宏', '張哲誌', '謝承恩', '張紹芃', '洪唸芩', '蔡言濬'] }
     ];
+
+    const EMOJI_DIGITS = {
+      '0': '0️⃣',
+      '1': '1️⃣',
+      '2': '2️⃣',
+      '3': '3️⃣',
+      '4': '4️⃣',
+      '5': '5️⃣',
+      '6': '6️⃣',
+      '7': '7️⃣',
+      '8': '8️⃣',
+      '9': '9️⃣'
+    };
+
+    function numberToEmojiDigits(num) {
+      return String(num).split('').map(ch => EMOJI_DIGITS[ch] || ch).join('');
+    }
+
+    function normalizePersonName(name) {
+      const trimmed = (name || '').trim();
+      return NAME_RENAMES[trimmed] || trimmed;
+    }
 
     // 相似公差／假別分組並排：
     // 1. 正常在隊：實到
@@ -505,7 +537,7 @@
     // 長期假別（保留長期假別重置時，這些狀態會被保留）
     const LONG_TERM_STATUSES = ['公假', '休假', '事假', '病假'];
 
-    const STORAGE_KEY = 'squadron_1_6_attendance_v2';
+    const STORAGE_KEY = 'squadron_1_6_attendance_v3';
 
     // =========================================================================
     // 公差別名歸併規則：
@@ -543,9 +575,9 @@
       statuses: [...DEFAULT_STATUSES],
       personStatus: {}, // { '陳詠琪': '實到', ... }
       collapsedUnits: {}, // { 'sq_01': true }
-      reportTemplate: 'duty', // 'duty' | 'leave'
+      reportTemplate: 'duty', // 'duty' | 'leave' | 'zone_present'
       reportDate: '',
-      reportTime: '早點名'
+      reportTime: '早點'
     };
 
     // 介面互動暫存狀態
@@ -570,20 +602,25 @@
       const day = now.getDate();
       const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
       const w = weekdays[now.getDay()];
-      return `${month}/${day} (${w})`;
+      return `${month}/${day}(${w}）`;
     }
 
     function sanitizeUnits(units) {
       const removedSet = new Set(REMOVED_MEMBERS);
       return (units || []).map(u => ({
         ...u,
-        members: (u.members || []).filter(name => !removedSet.has(name))
+        members: (u.members || [])
+          .map(name => normalizePersonName(name))
+          .filter(name => name && !removedSet.has(name))
       }));
     }
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('squadron_1_6_attendance_v1');
+        const raw =
+          localStorage.getItem(STORAGE_KEY) ||
+          localStorage.getItem('squadron_1_6_attendance_v2') ||
+          localStorage.getItem('squadron_1_6_attendance_v1');
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed.units && Array.isArray(parsed.units)) {
@@ -595,9 +632,10 @@
           if (parsed.personStatus && typeof parsed.personStatus === 'object') {
             const removedSet = new Set(REMOVED_MEMBERS);
             const normalizedMap = {};
-            Object.keys(parsed.personStatus).forEach(name => {
-              if (!removedSet.has(name)) {
-                normalizedMap[name] = canonicalizeStatusName(parsed.personStatus[name]) || '實到';
+            Object.keys(parsed.personStatus).forEach(rawName => {
+              const cleanName = normalizePersonName(rawName);
+              if (cleanName && !removedSet.has(rawName) && !removedSet.has(cleanName)) {
+                normalizedMap[cleanName] = canonicalizeStatusName(parsed.personStatus[rawName]) || '實到';
               }
             });
             appState.personStatus = normalizedMap;
@@ -682,6 +720,10 @@
     // =========================================================================
     // 5. 核心渲染與統計邏輯
     // =========================================================================
+    function isPresentStatus(name) {
+      return (canonicalizeStatusName(appState.personStatus[name]) || '實到') === '實到';
+    }
+
     function refreshAll() {
       saveState();
       renderBrushPills();
@@ -726,7 +768,7 @@
         if (keyword && filteredMembers.length === 0) return;
 
         const totalCount = unit.members.length;
-        const presentCount = unit.members.filter(m => (canonicalizeStatusName(appState.personStatus[m]) || '實到') === '實到').length;
+        const presentCount = unit.members.filter(m => isPresentStatus(m)).length;
         const absentCount = totalCount - presentCount;
         const isCollapsed = !!appState.collapsedUnits[unit.id] && !keyword;
 
@@ -770,6 +812,43 @@
       }
 
       container.innerHTML = html;
+    }
+
+    function buildZonePresentReport(dateStr, timeStr) {
+      const zoneConfigs = [
+        { key: 'Z1', title: '一區', leaderId: 'z1_leader' },
+        { key: 'Z2', title: '二區', leaderId: 'z2_leader' },
+        { key: 'Z3', title: '三區', leaderId: 'z3_leader' }
+      ];
+
+      const headerSuffix = timeStr ? ` ${timeStr}` : '';
+      let out = `${dateStr}${headerSuffix}\n`;
+
+      zoneConfigs.forEach((zc, zIdx) => {
+        const zoneUnits = appState.units.filter(u => u.zone === zc.key);
+        const zoneExpected = zoneUnits.reduce((sum, u) => sum + u.members.length, 0);
+
+        const leaderUnit = zoneUnits.find(u => u.id === zc.leaderId);
+        const leaderPresent = leaderUnit
+          ? leaderUnit.members.filter(m => isPresentStatus(m)).length
+          : 0;
+
+        const squadUnits = zoneUnits.filter(u => u.id !== zc.leaderId);
+
+        out += `${zc.title}(${zoneExpected}員)\n`;
+        squadUnits.forEach(sq => {
+          const sqNumMatch = sq.name.match(/\d+/);
+          const sqNum = sqNumMatch ? sqNumMatch[0] : sq.name;
+          const sqPresent = sq.members.filter(m => isPresentStatus(m)).length;
+          out += `${numberToEmojiDigits(sqNum)}${sqPresent}\n`;
+        });
+        out += `+實區${leaderPresent}`;
+        if (zIdx < zoneConfigs.length - 1) {
+          out += `\n\n`;
+        }
+      });
+
+      return out;
     }
 
     function updateStatisticsAndReport() {
@@ -827,7 +906,9 @@
       const timeStr = (appState.reportTime || '').trim();
       let reportText = '';
 
-      if (appState.reportTemplate === 'duty') {
+      if (appState.reportTemplate === 'zone_present') {
+        reportText = buildZonePresentReport(dateStr, timeStr);
+      } else if (appState.reportTemplate === 'duty') {
         const headerTime = timeStr ? ` ${timeStr}` : '';
         reportText += `報告區隊長，以下為 ${dateStr}${headerTime} 差勤人數統計：\n\n`;
         reportText += `應到 ${totalMembers} 員\n`;
@@ -848,7 +929,7 @@
         reportText += `請區隊長核示，謝謝區隊長。`;
       } else {
         // 休假人數回報：
-        // 1. 休假即為實到人數（例如休假 107 員則實到為 107 員）
+        // 1. 休假即為實到人數
         // 2. 合計差事為其餘公差（非休假人員）總和
         // 3. 公差／假別依人數由多到少排列（休假優先列於最前，其餘依人數由多到少）
         const leaveCount = statusGroups['休假'] ? statusGroups['休假'].length : 0;
@@ -1379,7 +1460,8 @@
 
         const chineseChunks = line.match(/[\u4e00-\u9fa5]{2,4}/g) || [];
         chineseChunks.forEach(chunk => {
-          if (validMemberSet.has(chunk)) return;
+          const mappedChunk = normalizePersonName(chunk);
+          if (validMemberSet.has(chunk) || validMemberSet.has(mappedChunk)) return;
           if (ignoreTokens.has(chunk)) return;
           if (appState.statuses.includes(chunk)) return;
           if (dutyCandidates.some(dc => chunk.includes(dc) || dc.includes(chunk))) return;
@@ -1637,7 +1719,10 @@
         const uid = ta.dataset.unitId;
         const unit = newUnits.find(u => u.id === uid);
         if (unit) {
-          const names = ta.value.split(/[、，,\s\n\r]+/).map(n => n.trim()).filter(n => n && !removedSet.has(n));
+          const names = ta.value
+            .split(/[、，,\s\n\r]+/)
+            .map(n => normalizePersonName(n))
+            .filter(n => n && !removedSet.has(n));
           unit.members = names;
         }
       });
@@ -1771,19 +1856,23 @@
       appState.reportTemplate = tpl;
       const dutyBtn = document.getElementById('tplDutyBtn');
       const leaveBtn = document.getElementById('tplLeaveBtn');
+      const zoneBtn = document.getElementById('tplZonePresentBtn');
       const timeBox = document.getElementById('timeSlotBox');
       const quickTimeBox = document.getElementById('quickTimeButtons');
 
-      if (tpl === 'duty') {
-        dutyBtn.className = 'py-2 px-3 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm';
-        leaveBtn.className = 'py-2 px-3 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900';
-        timeBox.classList.remove('opacity-40', 'pointer-events-none');
-        quickTimeBox.classList.remove('hidden');
-      } else {
-        dutyBtn.className = 'py-2 px-3 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900';
-        leaveBtn.className = 'py-2 px-3 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm';
+      const activeCls = 'py-2 px-2 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm';
+      const inactiveCls = 'py-2 px-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900';
+
+      dutyBtn.className = tpl === 'duty' ? activeCls : inactiveCls;
+      leaveBtn.className = tpl === 'leave' ? activeCls : inactiveCls;
+      zoneBtn.className = tpl === 'zone_present' ? activeCls : inactiveCls;
+
+      if (tpl === 'leave') {
         timeBox.classList.add('opacity-40', 'pointer-events-none');
         quickTimeBox.classList.add('hidden');
+      } else {
+        timeBox.classList.remove('opacity-40', 'pointer-events-none');
+        quickTimeBox.classList.remove('hidden');
       }
 
       saveState();
